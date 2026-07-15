@@ -16,7 +16,7 @@ export function PortalHome({ data = emptyData, error }: { data?: HomeData; error
           <h1 id="portal-title">所有重要的生活场景，<br />从这里开始。</h1>
           <p className="hero__copy">一个属于你的统一入口。工作与生活清晰分区，各自独立生长，同时在首页汇聚今天真正值得关注的事情。</p>
         </div>
-        <FocusCard focus={data.focus} />
+        <FocusCard focus={data.focus} scenes={[...data.work, ...data.life]} />
       </section>
 
       <section className="spaces" aria-labelledby="spaces-title">
@@ -44,7 +44,7 @@ export function PortalHome({ data = emptyData, error }: { data?: HomeData; error
           ) : <p className="empty-state">还没有最近访问的场景</p>}
         </section>
 
-        <Link className="manage-link" href="/settings/scenes">添加新场景 <span aria-hidden="true">→</span></Link>
+        <Link className="manage-link" href="/settings">添加新场景 <span aria-hidden="true">→</span></Link>
       </section>
     </main>
   )
