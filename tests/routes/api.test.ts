@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -19,8 +19,12 @@ beforeAll(() => {
   process.env.PORTAL_DB_PATH = join(directory, 'portal.db')
 })
 
-afterAll(() => {
+afterAll(async () => {
+  const { closePortalForTests } = await import('@/lib/portal')
+  closePortalForTests()
   delete process.env.PORTAL_DB_PATH
+  rmSync(directory, { recursive: true, force: true })
+  expect(existsSync(directory)).toBe(false)
 })
 
 async function json(response: Response) {
@@ -43,6 +47,17 @@ describe('portal route handlers', () => {
     expect(response.status).toBe(400)
     expect(await json(response)).toMatchObject({
       error: { code: 'VALIDATION_ERROR', fields: expect.objectContaining({ slug: expect.any(Array), name: expect.any(Array) }) },
+    })
+  })
+
+  it('maps malformed JSON to a stable validation error without parser details', async () => {
+    const { POST } = await import('@/app/api/scenes/route')
+    const response = await POST(new Request('http://localhost/api/scenes', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":',
+    }))
+    expect(response.status).toBe(400)
+    expect(await json(response)).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: '请求正文必须是有效的 JSON' },
     })
   })
 
