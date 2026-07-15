@@ -2,6 +2,7 @@ import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import type { ChildProcess } from 'node:child_process'
 
 const execFileAsync = promisify(execFile)
 const port = 3200
@@ -14,6 +15,14 @@ export type StartOperations = {
   waitUntilReady(): Promise<void>
   cleanup(pid: number, identity: ProcessIdentity | null, stateFile: string): Promise<void>
 }
+export type CleanupOperations = {
+  lookup(pid: number): Promise<ProcessIdentity | null>
+  killTree(pid: number): Promise<void>
+  waitPortClosed(): Promise<void>
+  removeState(path: string): Promise<void>
+  delay(milliseconds: number): Promise<void>
+}
+type SpawnProcess = (databasePath: string) => ChildProcess
 
 const statePath = () => {
   const value = process.env.PORTAL_E2E_STATE_FILE
@@ -47,28 +56,37 @@ async function waitReady(expected: boolean) {
   throw new Error(`Server did not become ${expected ? 'ready' : 'stopped'} within 10 seconds`)
 }
 
-async function cleanupFailedStart(pid: number, knownIdentity: ProcessIdentity | null, partialStateFile: string, fallbackKill: () => boolean) {
+const productionCleanupOperations: CleanupOperations = {
+  lookup: processInfo,
+  killTree: async (pid) => { await execFileAsync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }) },
+  waitPortClosed: async () => waitReady(false),
+  removeState: async (path) => { await rm(path, { force: true }) },
+  delay: async (milliseconds) => { await new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds)) },
+}
+
+export async function cleanupFailedStart(pid: number, knownIdentity: ProcessIdentity | null, partialStateFile: string, fallbackKill: () => boolean, operations: CleanupOperations = productionCleanupOperations) {
   let cleanupError: unknown
   try {
     let current: ProcessIdentity | null = null
-    try { current = await processInfo(pid) } catch { fallbackKill() }
+    let fallbackInvoked = false
+    try { current = await operations.lookup(pid) } catch { fallbackKill(); fallbackInvoked = true }
     if (current) {
       if (knownIdentity && current.CreationDate !== knownIdentity.CreationDate) throw new Error(`Refusing to clean reused PID ${pid}`)
       if (!current.CommandLine.includes('next') || !current.CommandLine.includes(`--port ${port}`)) throw new Error(`Refusing to clean unverified PID ${pid}`)
-      await execFileAsync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true })
-    } else fallbackKill()
-    await waitReady(false)
+      await operations.killTree(pid)
+    } else if (!fallbackInvoked) fallbackKill()
+    await operations.waitPortClosed()
     let finalInfo: ProcessIdentity | null = null
     let identityReadError: unknown
     for (let attempt = 0; attempt < 50; attempt += 1) {
-      try { finalInfo = await processInfo(pid); identityReadError = undefined } catch (error) { identityReadError = error }
+      try { finalInfo = await operations.lookup(pid); identityReadError = undefined } catch (error) { identityReadError = error }
       if (!finalInfo && !identityReadError) break
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 100))
+      await operations.delay(100)
     }
     if (identityReadError) throw new Error(`Could not confirm failed-start PID ${pid} exited`, { cause: identityReadError })
     if (finalInfo) throw new Error(`Failed-start E2E server PID ${pid} still exists`)
   } catch (error) { cleanupError = error }
-  await rm(partialStateFile, { force: true }).catch((error) => { cleanupError ??= error })
+  await operations.removeState(partialStateFile).catch((error) => { cleanupError ??= error })
   if (cleanupError) throw cleanupError
 }
 
@@ -87,14 +105,18 @@ export async function completeServerStart(pid: number, databasePath: string, sta
   }
 }
 
-export async function startServer(databasePath: string) {
+const productionSpawn: SpawnProcess = (databasePath) => {
   const cli = resolve('node_modules/next/dist/bin/next')
-  const child = spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+  return spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: process.cwd(), env: { ...process.env, PORTAL_DB_PATH: databasePath }, stdio: 'ignore', windowsHide: true, detached: true,
   })
+}
+
+export async function startServer(databasePath: string, spawnProcess: SpawnProcess = productionSpawn) {
+  const partialStateFile = statePath()
+  const child = spawnProcess(databasePath)
   if (!child.pid) throw new Error('Failed to start Next.js E2E server')
   child.unref()
-  const partialStateFile = statePath()
   return completeServerStart(child.pid, databasePath, partialStateFile, {
     acquireIdentity,
     writeState: async (path, state) => writeFile(path, JSON.stringify(state), 'utf8'),
