@@ -94,6 +94,7 @@ test('persists portal state across a real server process restart', async ({ page
   await restartServer(String(testInfo.config.metadata.stateFile))
   const restartedPage = await context.newPage()
   await restartedPage.goto('/')
+  await expect(restartedPage.getByRole('link', { name: '进入场景：重启验证' })).toBeVisible()
   await expect(restartedPage.getByText('重启后继续')).toBeVisible()
   await expect(restartedPage.locator('.recent-links a').first()).toHaveText('重启验证')
   await restartedPage.goto('/settings')

@@ -1,12 +1,19 @@
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const execFileAsync = promisify(execFile)
 const port = 3200
 
+export type ProcessIdentity = { CreationDate: string; CommandLine: string }
 type ServerState = { pid: number; creationDate: string; commandLine: string; databasePath: string; stateFile: string }
+export type StartOperations = {
+  acquireIdentity(pid: number): Promise<ProcessIdentity>
+  writeState(path: string, state: ServerState): Promise<void>
+  waitUntilReady(): Promise<void>
+  cleanup(pid: number, identity: ProcessIdentity | null, stateFile: string): Promise<void>
+}
 
 const statePath = () => {
   const value = process.env.PORTAL_E2E_STATE_FILE
@@ -20,6 +27,15 @@ async function processInfo(pid: number) {
   return stdout.trim() ? JSON.parse(stdout.trim()) as { CreationDate: string; CommandLine: string } : null
 }
 
+async function acquireIdentity(pid: number) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const info = await processInfo(pid)
+    if (info) return info
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 50))
+  }
+  throw new Error('Could not verify E2E server process identity')
+}
+
 async function waitReady(expected: boolean) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     try {
@@ -31,6 +47,46 @@ async function waitReady(expected: boolean) {
   throw new Error(`Server did not become ${expected ? 'ready' : 'stopped'} within 10 seconds`)
 }
 
+async function cleanupFailedStart(pid: number, knownIdentity: ProcessIdentity | null, partialStateFile: string, fallbackKill: () => boolean) {
+  let cleanupError: unknown
+  try {
+    let current: ProcessIdentity | null = null
+    try { current = await processInfo(pid) } catch { fallbackKill() }
+    if (current) {
+      if (knownIdentity && current.CreationDate !== knownIdentity.CreationDate) throw new Error(`Refusing to clean reused PID ${pid}`)
+      if (!current.CommandLine.includes('next') || !current.CommandLine.includes(`--port ${port}`)) throw new Error(`Refusing to clean unverified PID ${pid}`)
+      await execFileAsync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true })
+    } else fallbackKill()
+    await waitReady(false)
+    let finalInfo: ProcessIdentity | null = null
+    let identityReadError: unknown
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      try { finalInfo = await processInfo(pid); identityReadError = undefined } catch (error) { identityReadError = error }
+      if (!finalInfo && !identityReadError) break
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 100))
+    }
+    if (identityReadError) throw new Error(`Could not confirm failed-start PID ${pid} exited`, { cause: identityReadError })
+    if (finalInfo) throw new Error(`Failed-start E2E server PID ${pid} still exists`)
+  } catch (error) { cleanupError = error }
+  await rm(partialStateFile, { force: true }).catch((error) => { cleanupError ??= error })
+  if (cleanupError) throw cleanupError
+}
+
+export async function completeServerStart(pid: number, databasePath: string, stateFile: string, operations: StartOperations) {
+  let identity: ProcessIdentity | null = null
+  try {
+    identity = await operations.acquireIdentity(pid)
+    const state: ServerState = { pid, creationDate: identity.CreationDate, commandLine: identity.CommandLine, databasePath, stateFile }
+    await operations.writeState(stateFile, state)
+    await operations.waitUntilReady()
+    return state
+  } catch (originalError) {
+    try { await operations.cleanup(pid, identity, stateFile) }
+    catch (cleanupError) { Object.assign(originalError as object, { cleanupError }) }
+    throw originalError
+  }
+}
+
 export async function startServer(databasePath: string) {
   const cli = resolve('node_modules/next/dist/bin/next')
   const child = spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
@@ -38,16 +94,13 @@ export async function startServer(databasePath: string) {
   })
   if (!child.pid) throw new Error('Failed to start Next.js E2E server')
   child.unref()
-  let info = null
-  for (let attempt = 0; attempt < 30 && !info; attempt += 1) {
-    info = await processInfo(child.pid)
-    if (!info) await new Promise((resolveDelay) => setTimeout(resolveDelay, 50))
-  }
-  if (!info) throw new Error('Could not verify E2E server process identity')
-  const state: ServerState = { pid: child.pid, creationDate: info.CreationDate, commandLine: info.CommandLine, databasePath, stateFile: statePath() }
-  await writeFile(state.stateFile, JSON.stringify(state), 'utf8')
-  await waitReady(true)
-  return state
+  const partialStateFile = statePath()
+  return completeServerStart(child.pid, databasePath, partialStateFile, {
+    acquireIdentity,
+    writeState: async (path, state) => writeFile(path, JSON.stringify(state), 'utf8'),
+    waitUntilReady: async () => waitReady(true),
+    cleanup: (pid, identity, stateFile) => cleanupFailedStart(pid, identity, stateFile, () => child.kill()),
+  })
 }
 
 export async function stopServer(explicitStateFile?: string) {
