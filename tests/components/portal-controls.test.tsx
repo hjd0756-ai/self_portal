@@ -114,6 +114,17 @@ describe('scene search', () => {
     expect(opener).toHaveFocus()
   })
 
+  it('keeps the original opener when the search shortcut is repeated while open', () => {
+    render(<PortalHeader />)
+    const opener = screen.getByRole('link', { name: '搜索场景' })
+    opener.focus()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(screen.getByRole('combobox')).toHaveFocus()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(opener).toHaveFocus()
+  })
+
   it('ignores a late stale response even when fetch ignores the aborted signal', async () => {
     let resolveOld!: (response: Response) => void
     let resolveNew!: (response: Response) => void

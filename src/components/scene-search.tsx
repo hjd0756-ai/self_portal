@@ -21,6 +21,10 @@ export function SceneSearch() {
   const [searchError, setSearchError] = useState('')
 
   const openDialog = () => {
+    if (openRef.current) {
+      inputRef.current?.focus()
+      return
+    }
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     openRef.current = true
     setOpen(true)
