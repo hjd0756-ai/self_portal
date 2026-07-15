@@ -17,13 +17,13 @@ a { color: inherit; }
 button { font: inherit; }
 
 .portal-shell { width: min(calc(100% - 48px), var(--content)); margin: 0 auto; padding-bottom: 80px; }
-.portal-header { min-height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.portal-header { min-height: 46px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .portal-mark { font-size: 13px; font-weight: 750; letter-spacing: .22em; text-decoration: none; }
 .portal-header nav { display: flex; gap: 28px; }
 .header-link { color: var(--muted); font-size: 13px; text-decoration: none; transition: color 160ms ease; }
 .header-link:hover { color: var(--text); }
 
-.hero { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(48px, 9vw, 130px); align-items: center; min-height: 430px; padding: 76px 0; }
+.hero { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(48px, 9vw, 130px); align-items: center; min-height: 280px; padding: 28px 0 22px; }
 .hero__label, .section-intro > div > p, .recent > div > p { margin: 0 0 14px; color: var(--muted); font-size: 11px; letter-spacing: .19em; }
 .hero h1 { max-width: 680px; margin: 0; font-size: clamp(42px, 4vw, 56px); line-height: .98; letter-spacing: -.055em; }
 .hero__copy { max-width: 610px; margin: 24px 0 0; color: var(--muted); font-size: 15px; line-height: 1.9; }
@@ -32,13 +32,14 @@ button { font: inherit; }
 .focus-card__meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; letter-spacing: .04em; }
 .focus-card h2 { margin: 18px 0 8px; font-size: 20px; letter-spacing: -.02em; }
 .focus-card p { min-height: 22px; margin: 0; color: var(--muted); font-size: 13px; }
-.focus-card__line { height: 2px; margin-top: 24px; background: linear-gradient(90deg, var(--blue), var(--violet) 68%, rgba(255,255,255,.08) 68%); }
+.focus-card__line { height: 2px; margin-top: 24px; background: linear-gradient(90deg, var(--blue), var(--violet)); opacity: .72; }
+.focus-card__line[data-state="empty"] { background: rgba(255,255,255,.11); opacity: 1; }
 
-.spaces { padding-top: 18px; }
-.section-intro { display: flex; align-items: end; justify-content: space-between; margin-bottom: 42px; }
+.spaces { padding-top: 0; }
+.section-intro { display: flex; align-items: end; justify-content: space-between; margin-bottom: 12px; }
 .section-intro h2, .recent h2 { margin: 0; font-size: 20px; }
 .section-intro > p { margin: 0; color: var(--muted); font-size: 12px; }
-.space-group + .space-group { margin-top: 30px; }
+.space-group + .space-group { margin-top: 22px; }
 .space-heading { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
 .space-heading span { color: var(--muted); font-size: 10px; letter-spacing: .17em; }
 .space-heading h2 { margin: 0; font-size: 14px; }
@@ -50,7 +51,7 @@ button { font: inherit; }
 .scene-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.17); }
 .scene-card:focus-visible, .header-link:focus-visible, .portal-mark:focus-visible, .manage-link:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
 .scene-card--work { min-height: 190px; padding: 32px 34px; background: linear-gradient(120deg, #222c40, var(--surface-strong)); }
-.scene-card--life { min-height: 265px; padding: 20px; }
+.scene-card--life { min-height: 235px; padding: 20px; }
 .scene-card__icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 34px; border: 1px solid var(--line); border-radius: 12px; }
 .scene-card__icon svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .scene-card--work .scene-card__icon { display: none; }
@@ -72,11 +73,13 @@ button { font: inherit; }
 
 @media (max-width: 850px) {
   .portal-shell { width: min(calc(100% - 32px), var(--content)); }
-  .hero { grid-template-columns: 1fr; gap: 42px; min-height: auto; padding: 62px 0 80px; }
+  .portal-header { min-height: 64px; }
+  .hero { grid-template-columns: 1fr; gap: 42px; min-height: auto; padding: 48px 0 64px; }
   .hero h1 { font-size: clamp(40px, 12vw, 58px); }
   .section-intro { align-items: start; flex-direction: column; gap: 12px; }
   .life-grid { grid-template-columns: 1fr; }
   .scene-card--work { min-height: 230px; }
+  .scene-card--life { min-height: 265px; }
   .scene-card--work .scene-card__cta { position: static; transform: none; }
   .recent { align-items: flex-start; flex-direction: column; gap: 18px; }
 }

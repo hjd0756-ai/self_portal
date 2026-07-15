@@ -18,7 +18,12 @@ export function FocusCard({ focus }: { focus: HomeData['focus'] }) {
           <p>从一个场景开始，写下清晰的下一步。</p>
         </>
       )}
-      <div className="focus-card__line" aria-hidden="true" />
+      <div
+        className="focus-card__line"
+        data-testid="focus-accent"
+        data-state={focus ? 'active' : 'empty'}
+        aria-hidden="true"
+      />
     </aside>
   )
 }

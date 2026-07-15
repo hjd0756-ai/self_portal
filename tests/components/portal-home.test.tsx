@@ -47,6 +47,22 @@ it('shows an honest empty state when there are no recent visits', () => {
   expect(screen.getByText('还没有最近访问的场景')).toBeInTheDocument()
 })
 
+it('renders an empty focus without progress semantics or a progress fill', () => {
+  const { container } = render(<PortalHome data={fixtures} />)
+  expect(screen.getByTestId('focus-accent')).toHaveAttribute('data-state', 'empty')
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  expect(container.querySelector('.focus-card__fill')).not.toBeInTheDocument()
+})
+
+it('keeps the shared portal skeleton when home data cannot be read', () => {
+  render(<PortalHome error="门户数据暂时无法读取" />)
+  expect(screen.getByRole('alert')).toHaveTextContent('门户数据暂时无法读取')
+  expect(screen.getByRole('link', { name: '返回门户首页' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '工作空间' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '生活空间' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '重新加载' })).toBeInTheDocument()
+})
+
 it('names the portal in metadata', () => {
   expect(metadata.title).toBe('NEBULA · 我的门户')
 })
