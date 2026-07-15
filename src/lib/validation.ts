@@ -2,8 +2,10 @@ import { z } from 'zod'
 
 const trimmedText = (field: string, maximum: number) => z.string().trim().min(1, `${field}不能为空`).max(maximum, `${field}不能超过${maximum}个字符`)
 
+export const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '场景标识符格式无效')
+
 export const sceneSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '场景标识符格式无效'),
+  slug: slugSchema,
   space: z.enum(['work', 'life'], { error: '场景空间必须是 work 或 life' }),
   name: trimmedText('场景名称', 40),
   subtitle: z.string().trim(),
@@ -17,6 +19,18 @@ export const sceneSchema = z.object({
 })
 
 export const focusSchema = z.object({
-  sceneSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '场景标识符格式无效'),
+  sceneSlug: slugSchema,
   nextStep: trimmedText('焦点下一步', 120),
 })
+
+export const sceneUpdateSchema = sceneSchema.omit({ slug: true, builtIn: true }).partial().extend({
+  slug: z.unknown().optional(),
+  builtIn: z.unknown().optional(),
+}).superRefine((value, context) => {
+  if (value.builtIn !== undefined) {
+    context.addIssue({ code: 'custom', path: ['builtIn'], message: '内置场景标志不可修改' })
+  }
+})
+
+export const searchQuerySchema = z.string().trim().max(200, '搜索内容不能超过200个字符')
+export const visitedAtSchema = z.string().datetime({ offset: true, message: '访问时间必须是 ISO 日期时间' })

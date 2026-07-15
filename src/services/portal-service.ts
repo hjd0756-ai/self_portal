@@ -1,6 +1,6 @@
 import type { FocusState, PortalRepository, RecentVisit, Scene, SceneUpdate } from '@/lib/contracts'
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors'
-import { focusSchema, sceneSchema } from '@/lib/validation'
+import { focusSchema, sceneSchema, sceneUpdateSchema, searchQuerySchema, slugSchema, visitedAtSchema } from '@/lib/validation'
 import type { ZodType } from 'zod'
 
 export interface HomeData {
@@ -32,8 +32,9 @@ function parse<T>(schema: ZodType<T>, value: unknown): T {
 
 export function createPortalService(repository: PortalRepository): PortalService {
   const requireScene = (slug: string): Scene => {
-    const scene = repository.getScene(slug)
-    if (!scene) throw new NotFoundError(`场景不存在：${slug}`)
+    const validatedSlug = parse(slugSchema, slug)
+    const scene = repository.getScene(validatedSlug)
+    if (!scene) throw new NotFoundError(`场景不存在：${validatedSlug}`)
     return scene
   }
 
@@ -62,24 +63,27 @@ export function createPortalService(repository: PortalRepository): PortalService
     },
 
     updateScene(slug, patch) {
-      const current = requireScene(slug)
-      const allowedPatch = { ...patch } as SceneUpdate & { slug?: string }
+      const validatedSlug = parse(slugSchema, slug)
+      const current = requireScene(validatedSlug)
+      const allowedPatch = parse(sceneUpdateSchema, patch) as SceneUpdate & { slug?: unknown; builtIn?: unknown }
       delete allowedPatch.slug
+      delete allowedPatch.builtIn
       const merged = parse(sceneSchema, { ...current, ...allowedPatch, slug: current.slug })
-      const saved = repository.updateScene(slug, merged)
-      if (!saved.enabled && repository.getFocus()?.sceneSlug === slug) repository.clearFocus()
+      const saved = repository.updateScene(validatedSlug, merged)
+      if (!saved.enabled && repository.getFocus()?.sceneSlug === validatedSlug) repository.clearFocus()
       return saved
     },
 
     deleteScene(slug) {
-      const scene = requireScene(slug)
+      const validatedSlug = parse(slugSchema, slug)
+      const scene = requireScene(validatedSlug)
       if (scene.builtIn) throw new ConflictError('内置场景不能删除')
-      if (repository.getFocus()?.sceneSlug === slug) repository.clearFocus()
-      repository.deleteScene(slug)
+      if (repository.getFocus()?.sceneSlug === validatedSlug) repository.clearFocus()
+      repository.deleteScene(validatedSlug)
     },
 
     searchScenes(query) {
-      const needle = query.trim().toLocaleLowerCase()
+      const needle = parse(searchQuerySchema, query).toLocaleLowerCase()
       if (!needle) return []
       return repository.listScenes().filter((scene) =>
         [scene.name, scene.subtitle, scene.description].some((value) => value.toLocaleLowerCase().includes(needle)),
@@ -98,8 +102,9 @@ export function createPortalService(repository: PortalRepository): PortalService
     },
 
     recordVisit(slug, visitedAt = new Date().toISOString()) {
-      requireScene(slug)
-      repository.recordVisit(slug, visitedAt)
+      const validatedSlug = parse(slugSchema, slug)
+      requireScene(validatedSlug)
+      repository.recordVisit(validatedSlug, parse(visitedAtSchema, visitedAt))
     },
   }
 }

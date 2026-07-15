@@ -83,6 +83,35 @@ describe('portal service', () => {
     expect(service.updateScene('custom', { slug: 'changed', name: '更新后' } as never)).toMatchObject({ slug: 'custom', name: '更新后' })
   })
 
+  it('rejects built-in flag changes and keeps built-in scenes protected', () => {
+    expect(() => service.updateScene('reading', { builtIn: false })).toThrow(ValidationError)
+    expect(() => service.deleteScene('reading')).toThrow('内置场景不能删除')
+    expect(service.getScene('reading').builtIn).toBe(true)
+  })
+
+  it.each([
+    ['getScene', () => service.getScene('../reading')],
+    ['updateScene', () => service.updateScene('../reading', { name: '阅读' })],
+    ['deleteScene', () => service.deleteScene('../reading')],
+    ['recordVisit', () => service.recordVisit('../reading')],
+  ])('validates slugs passed to %s', (_method, invoke) => {
+    expect(invoke).toThrow(ValidationError)
+  })
+
+  it('validates update patches before merging them', () => {
+    expect(() => service.updateScene('reading', null as never)).toThrow(ValidationError)
+  })
+
+  it('validates search query types and length while allowing an empty query', () => {
+    expect(() => service.searchScenes(42 as never)).toThrow(ValidationError)
+    expect(() => service.searchScenes('x'.repeat(201))).toThrow(ValidationError)
+    expect(service.searchScenes('   ')).toEqual([])
+  })
+
+  it('rejects invalid visit timestamps', () => {
+    expect(() => service.recordVisit('reading', 'yesterday')).toThrow(ValidationError)
+  })
+
   it('clears focus when its scene is disabled', () => {
     service.setFocus({ sceneSlug: 'reading', nextStep: '继续阅读' })
     service.updateScene('reading', { enabled: false })
