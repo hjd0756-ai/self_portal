@@ -1,15 +1,28 @@
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { createPortalRepository } from '@/db/repository'
 import type { Scene } from '@/lib/contracts'
 
+const temporaryDirectories: string[] = []
+const repositories: ReturnType<typeof createPortalRepository>[] = []
+
 function createRepository() {
   const directory = mkdtempSync(join(tmpdir(), 'portal-repository-'))
-  return createPortalRepository(join(directory, 'portal.db'))
+  temporaryDirectories.push(directory)
+  const repository = createPortalRepository(join(directory, 'portal.db'))
+  repositories.push(repository)
+  return repository
 }
+
+afterEach(() => {
+  for (const repository of repositories.splice(0)) repository.close()
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 function scene(overrides: Partial<Scene> = {}): Scene {
   return {
@@ -42,23 +55,43 @@ describe('portal repository', () => {
       'reading',
       'fitness',
     ])
+    expect(repository.listScenes().map((scene) => scene.description)).toEqual([
+      '进入招聘筛选工作台。门户首版仅提供入口，具体流程将在后续空间中建设。',
+      '沉淀想法、知识与项目资料，建立连接，并在需要时快速找到答案。',
+      '管理想读、在读与读完的书，让摘录、感想和知识真正留下来。',
+      '安排训练计划，记录动作、重量与身体状态，看见长期积累的变化。',
+    ])
   })
 
   it('preserves persisted scenes and user edits across repository restarts', () => {
     const directory = mkdtempSync(join(tmpdir(), 'portal-repository-'))
+    temporaryDirectories.push(directory)
     const databasePath = join(directory, 'portal.db')
     const first = createPortalRepository(databasePath)
+    repositories.push(first)
     first.migrate()
     first.seedBuiltIns()
     first.updateScene('reading', { name: '我的阅读' })
     first.insertScene(scene())
 
     const restarted = createPortalRepository(databasePath)
+    repositories.push(restarted)
     restarted.migrate()
     restarted.seedBuiltIns()
 
     expect(restarted.getScene('reading')?.name).toBe('我的阅读')
     expect(restarted.getScene('custom')).toEqual(scene())
+  })
+
+  it('closes its SQLite connection so the temporary database can be deleted', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'portal-repository-close-'))
+    const repository = createPortalRepository(join(directory, 'portal.db'))
+    repository.migrate()
+
+    repository.close()
+    rmSync(directory, { recursive: true })
+
+    expect(existsSync(directory)).toBe(false)
   })
 
   it('rejects duplicate scene slugs', () => {

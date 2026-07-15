@@ -27,6 +27,7 @@ export interface RecentVisit {
 }
 
 export interface PortalRepository {
+  close(): void
   migrate(): void
   seedBuiltIns(): void
   listScenes(options?: { includeDisabled?: boolean }): Scene[]

@@ -18,6 +18,7 @@ export function createPortalRepository(dbPath?: string): PortalRepository {
     return row ? mapScene(row) : null
   }
   return {
+    close: () => database.close(),
     migrate: () => migrateDatabase(database),
     seedBuiltIns: () => seedBuiltInScenes(database),
     listScenes: (options) => (database.prepare(`SELECT ${sceneColumns} FROM scenes ${options?.includeDisabled ? '' : 'WHERE enabled = 1'} ORDER BY CASE space WHEN 'work' THEN 0 ELSE 1 END, sort_order, slug`).all() as SceneRow[]).map(mapScene),
