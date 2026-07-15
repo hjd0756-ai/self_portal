@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'NEBULA 路 鎴戠殑闂ㄦ埛',
+  title: 'NEBULA · 我的门户',
 }
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
