@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import type { Scene, Space } from '@/lib/contracts'
+import { readClientResponse } from '@/lib/client-response'
 
 type Fields = Record<string, string[]>
 type SceneDraft = Omit<Scene, 'sortOrder' | 'builtIn'> & { sortOrder: string }
@@ -20,11 +21,6 @@ function toDraft(scene: Scene): SceneDraft {
   }
 }
 
-async function errorFields(response: Response): Promise<Fields> {
-  const body = await response.json() as { error?: { fields?: Fields; message?: string } }
-  return body.error?.fields ?? { _root: [body.error?.message ?? '保存失败'] }
-}
-
 export function SceneManager({ scenes }: { scenes: Scene[] }) {
   const router = useRouter()
   const [editingSlug, setEditingSlug] = useState<string | null>(null)
@@ -40,26 +36,33 @@ export function SceneManager({ scenes }: { scenes: Scene[] }) {
     event.preventDefault()
     setErrors({})
     const payload = { ...draft, sortOrder: Number(draft.sortOrder), ...(editingSlug ? {} : { builtIn: false }) }
-    const response = await fetch(editingSlug ? `/api/scenes/${encodeURIComponent(editingSlug)}` : '/api/scenes', {
-      method: editingSlug ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-    })
-    if (!response.ok) { setErrors(await errorFields(response)); return }
-    router.refresh()
+    try {
+      const response = await fetch(editingSlug ? `/api/scenes/${encodeURIComponent(editingSlug)}` : '/api/scenes', {
+        method: editingSlug ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      })
+      const result = await readClientResponse<Scene>(response)
+      if (!result.ok) { setErrors(result.error.fields ?? { _root: [result.error.message ?? '场景操作失败，请重试'] }); return }
+      router.refresh()
+    } catch { setErrors({ _root: ['场景操作失败，请重试'] }) }
   }
 
   const request = async (url: string, method: 'PUT' | 'DELETE', body?: unknown) => {
-    const response = await fetch(url, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
-    if (response.ok) router.refresh()
+    setErrors({})
+    try {
+      const response = await fetch(url, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
+      const result = await readClientResponse<unknown>(response)
+      if (!result.ok) { setErrors({ _root: [result.error.message ?? '场景操作失败，请重试'] }); return }
+      router.refresh()
+    } catch { setErrors({ _root: ['场景操作失败，请重试'] }) }
   }
 
   const move = (items: Scene[], index: number, direction: -1 | 1) => {
     const other = items[index + direction]
     const current = items[index]
     if (!other || !current) return
-    void Promise.all([
-      request(`/api/scenes/${encodeURIComponent(current.slug)}`, 'PUT', { sortOrder: other.sortOrder }),
-      request(`/api/scenes/${encodeURIComponent(other.slug)}`, 'PUT', { sortOrder: current.sortOrder }),
-    ])
+    const orderedSlugs = items.map((item) => item.slug)
+    ;[orderedSlugs[index], orderedSlugs[index + direction]] = [orderedSlugs[index + direction]!, orderedSlugs[index]!]
+    void request('/api/scenes', 'PUT', { orderedSlugs })
   }
 
   const renderList = (space: Space, title: string) => {

@@ -33,4 +33,5 @@ export const sceneUpdateSchema = sceneSchema.omit({ slug: true, builtIn: true })
 })
 
 export const searchQuerySchema = z.string().trim().max(200, '搜索内容不能超过200个字符')
+export const sceneOrderSchema = z.array(slugSchema).min(1, '场景顺序不能为空').refine((slugs) => new Set(slugs).size === slugs.length, '场景顺序不能包含重复项')
 export const visitedAtSchema = z.string().datetime({ offset: true, message: '访问时间必须是 ISO 日期时间' })

@@ -2,9 +2,13 @@ import { readJson, route } from '@/lib/http'
 import { portalService } from '@/lib/portal'
 
 export function GET() {
-  return route(() => {
-    const home = portalService.getHomeData()
-    return [...home.work, ...home.life]
+  return route(() => portalService.listScenesForManagement())
+}
+
+export function PUT(request: Request) {
+  return route(async () => {
+    const body = await readJson(request) as { orderedSlugs?: unknown }
+    return portalService.reorderScenes(body?.orderedSlugs as never)
   })
 }
 

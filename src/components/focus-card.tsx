@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import type { Scene } from '@/lib/contracts'
+import { readClientResponse } from '@/lib/client-response'
 import type { HomeData } from '@/services/portal-service'
 
 export function FocusCard({ focus, scenes = [] }: { focus: HomeData['focus']; scenes?: Scene[] }) {
@@ -15,15 +16,23 @@ export function FocusCard({ focus, scenes = [] }: { focus: HomeData['focus']; sc
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     setError('')
-    const response = await fetch('/api/focus', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sceneSlug, nextStep }) })
-    if (!response.ok) { const body = await response.json() as { error?: { message?: string } }; setError(body.error?.message ?? '焦点保存失败'); return }
-    setEditing(false)
-    router.refresh()
+    try {
+      const response = await fetch('/api/focus', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sceneSlug, nextStep }) })
+      const result = await readClientResponse(response)
+      if (!result.ok) { setError(result.error.message ?? '焦点操作失败，请重试'); return }
+      setEditing(false)
+      router.refresh()
+    } catch { setError('焦点操作失败，请重试') }
   }
 
   const clear = async () => {
-    const response = await fetch('/api/focus', { method: 'DELETE' })
-    if (response.ok) router.refresh()
+    setError('')
+    try {
+      const response = await fetch('/api/focus', { method: 'DELETE' })
+      const result = await readClientResponse(response)
+      if (!result.ok) { setError(result.error.message ?? '焦点操作失败，请重试'); return }
+      router.refresh()
+    } catch { setError('焦点操作失败，请重试') }
   }
 
   return (
@@ -52,6 +61,7 @@ export function FocusCard({ focus, scenes = [] }: { focus: HomeData['focus']; sc
         </form>
       ) : <button className="focus-action" type="button" onClick={() => setEditing(true)}>编辑当前焦点</button>}
       {focus ? <button className="focus-action" type="button" onClick={() => void clear()}>清除焦点</button> : null}
+      {!editing && error ? <p role="alert">{error}</p> : null}
       <div
         className="focus-card__line"
         data-testid="focus-accent"

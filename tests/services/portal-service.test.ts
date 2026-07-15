@@ -151,4 +151,18 @@ describe('portal service', () => {
     expect(home.life.map((scene) => scene.slug)).toEqual(['second-brain', 'reading'])
     expect(home.recent.map((visit) => visit.scene.slug)).toEqual(['resume-screening', 'reading', 'second-brain'])
   })
+
+  it('lists disabled scenes for management', () => {
+    service.updateScene('reading', { enabled: false })
+    expect(service.listScenesForManagement().find((scene) => scene.slug === 'reading')).toMatchObject({ enabled: false })
+  })
+
+  it('validates a complete same-space order before atomically reordering scenes', () => {
+    const life = service.listScenesForManagement().filter((scene) => scene.space === 'life')
+    const reversed = life.map((scene) => scene.slug).reverse()
+    expect(service.reorderScenes(reversed).map((scene) => scene.slug)).toEqual(reversed)
+    expect(() => service.reorderScenes([reversed[0]!, reversed[0]!])).toThrow(ValidationError)
+    expect(() => service.reorderScenes(['reading', 'resume-screening'])).toThrow(ValidationError)
+    expect(service.listScenesForManagement().filter((scene) => scene.space === 'life').map((scene) => scene.slug)).toEqual(reversed)
+  })
 })

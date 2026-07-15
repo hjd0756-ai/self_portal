@@ -17,6 +17,14 @@ export function createPortalRepository(dbPath?: string): PortalRepository {
     const row = database.prepare(`SELECT ${sceneColumns} FROM scenes WHERE slug = ?`).get(slug) as SceneRow | undefined
     return row ? mapScene(row) : null
   }
+  const reorder = database.transaction((orderedSlugs: string[]): Scene[] => {
+    const statement = database.prepare('UPDATE scenes SET sort_order = ?, updated_at = ? WHERE slug = ?')
+    const now = new Date().toISOString()
+    orderedSlugs.forEach((slug, index) => {
+      if (statement.run(index, now, slug).changes !== 1) throw new Error(`Scene not found: ${slug}`)
+    })
+    return orderedSlugs.map((slug) => getScene(slug)!)
+  })
   return {
     close: () => database.close(),
     migrate: () => migrateDatabase(database),
@@ -35,6 +43,7 @@ export function createPortalRepository(dbPath?: string): PortalRepository {
       database.prepare(`UPDATE scenes SET space=@space, name=@name, subtitle=@subtitle, description=@description, icon=@icon, accent=@accent, sort_order=@sortOrder, enabled=@enabled, path=@path, built_in=@builtIn, updated_at=@now WHERE slug=@slug`).run({ ...updated, enabled: Number(updated.enabled), builtIn: Number(updated.builtIn), now: new Date().toISOString() })
       return getScene(slug)!
     },
+    reorderScenes: (orderedSlugs) => reorder(orderedSlugs),
     deleteScene: (slug) => { database.prepare('DELETE FROM scenes WHERE slug = ?').run(slug) },
     getFocus() {
       const row = database.prepare('SELECT focus_scene_slug, focus_next_step FROM portal_state WHERE id = 1 AND focus_scene_slug IS NOT NULL').get() as { focus_scene_slug: string; focus_next_step: string } | undefined

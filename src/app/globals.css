@@ -49,6 +49,7 @@ input, select, textarea { font: inherit; }
 .search-dialog [role="option"] { padding: 11px 13px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .search-dialog [role="option"][aria-selected="true"] { background: var(--surface-strong); }
 .search-empty { color: var(--muted); font-size: 13px; }
+.search-close { display: block; margin: 14px 0 0 auto; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 
 .settings-page > header { padding: 56px 0 24px; }
 .settings-page > header p { color: var(--muted); font-size: 11px; letter-spacing: .17em; }

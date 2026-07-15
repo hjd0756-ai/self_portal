@@ -34,6 +34,7 @@ export interface PortalRepository {
   getScene(slug: string): Scene | null
   insertScene(scene: Scene): Scene
   updateScene(slug: string, patch: SceneUpdate): Scene
+  reorderScenes(orderedSlugs: string[]): Scene[]
   deleteScene(slug: string): void
   getFocus(): FocusState | null
   setFocus(focus: FocusState): FocusState

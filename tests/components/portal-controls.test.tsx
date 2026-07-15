@@ -92,6 +92,57 @@ describe('scene search', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '不存在' } })
     expect(await screen.findByRole('link', { name: '前往场景设置' })).toHaveAttribute('href', '/settings')
   })
+
+  it('contains Tab focus and restores the opener focus after Escape and backdrop close', async () => {
+    render(<PortalHeader />)
+    const opener = screen.getByRole('link', { name: '搜索场景' })
+    opener.focus()
+    fireEvent.click(opener)
+    const input = screen.getByRole('combobox')
+    expect(input).toHaveFocus()
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })
+    expect(screen.getByRole('button', { name: '关闭搜索' })).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('button', { name: '关闭搜索' }), { key: 'Tab' })
+    expect(input).toHaveFocus()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(opener).toHaveFocus()
+    fireEvent.click(opener)
+    fireEvent.mouseDown(screen.getByTestId('search-backdrop'))
+    expect(opener).toHaveFocus()
+    fireEvent.click(opener)
+    fireEvent.click(screen.getByRole('button', { name: '关闭搜索' }))
+    expect(opener).toHaveFocus()
+  })
+
+  it('ignores a late stale response even when fetch ignores the aborted signal', async () => {
+    let resolveOld!: (response: Response) => void
+    let resolveNew!: (response: Response) => void
+    vi.mocked(fetch)
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveNew = resolve }))
+    render(<PortalHeader />)
+    fireEvent.click(screen.getByRole('link', { name: '搜索场景' }))
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: '旧' } })
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    fireEvent.change(input, { target: { value: '新' } })
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    resolveNew(new Response(JSON.stringify({ data: [scene({ slug: 'new', name: '新结果' })] })))
+    expect(await screen.findByRole('option', { name: '新结果' })).toBeInTheDocument()
+    resolveOld(new Response(JSON.stringify({ data: [scene({ slug: 'old', name: '旧结果' })] })))
+    await act(async () => undefined)
+    expect(screen.queryByRole('option', { name: '旧结果' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '新结果' })).toBeInTheDocument()
+  })
+
+  it('shows a stable request error instead of the genuine zero-results state for invalid responses', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('<html>bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } }))
+    render(<PortalHeader />)
+    fireEvent.click(screen.getByRole('link', { name: '搜索场景' }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '读书' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('搜索暂时不可用，请重试')
+    expect(screen.queryByText(/没有找到场景/)).not.toBeInTheDocument()
+  })
 })
 
 describe('scene manager', () => {
@@ -112,6 +163,31 @@ describe('scene manager', () => {
     expect(screen.getByLabelText('场景标识符')).toHaveValue('Bad Slug')
     expect(screen.getByLabelText('场景说明')).toHaveValue('我的说明')
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('sends one atomic reorder request, refreshes once on success, and reports invalid failure bodies', async () => {
+    const scenes = [scene({ slug: 'one', name: '一', sortOrder: 10 }), scene({ slug: 'two', name: '二', sortOrder: 20 })]
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ data: [...scenes].reverse() })))
+    render(<SceneManager scenes={scenes} />)
+    await userEvent.click(screen.getByRole('button', { name: '上移 二' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledWith('/api/scenes', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ orderedSlugs: ['two', 'one'] }) }))
+
+    refresh.mockReset()
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('', { status: 500 }))
+    await userEvent.click(screen.getByRole('button', { name: '上移 二' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('场景操作失败，请重试')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('preserves scene form input when an error response contains invalid JSON', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('<html>error</html>', { status: 500 }))
+    render(<SceneManager scenes={[scene()]} />)
+    await userEvent.type(screen.getByLabelText('场景标识符'), 'custom')
+    await userEvent.click(screen.getByRole('button', { name: '保存场景' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('场景操作失败，请重试')
+    expect(screen.getByLabelText('场景标识符')).toHaveValue('custom')
   })
 })
 
@@ -134,5 +210,16 @@ describe('focus editor', () => {
     await userEvent.click(screen.getByRole('button', { name: '清除焦点' }))
     expect(fetch).toHaveBeenCalledWith('/api/focus', expect.objectContaining({ method: 'DELETE' }))
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps focus input and shows a stable message for an invalid error response', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('<html>error</html>', { status: 500 }))
+    render(<FocusCard focus={null} scenes={[scene()]} />)
+    await userEvent.click(screen.getByRole('button', { name: '编辑当前焦点' }))
+    await userEvent.type(screen.getByLabelText('下一步'), '继续阅读')
+    await userEvent.click(screen.getByRole('button', { name: '保存焦点' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('焦点操作失败，请重试')
+    expect(screen.getByLabelText('下一步')).toHaveValue('继续阅读')
+    expect(refresh).not.toHaveBeenCalled()
   })
 })

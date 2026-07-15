@@ -170,4 +170,17 @@ describe('portal repository', () => {
     repository.deleteScene('custom')
     expect(repository.getScene('custom')).toBeNull()
   })
+
+  it('reorders scenes atomically and rolls back every sort order when one slug is missing', () => {
+    const repository = createRepository()
+    repository.migrate()
+    repository.insertScene(scene({ slug: 'one', sortOrder: 10, path: '/one' }))
+    repository.insertScene(scene({ slug: 'two', sortOrder: 20, path: '/two' }))
+
+    expect(() => repository.reorderScenes(['two', 'missing', 'one'])).toThrow('Scene not found: missing')
+    expect(repository.listScenes().map(({ slug, sortOrder }) => [slug, sortOrder])).toEqual([['one', 10], ['two', 20]])
+
+    expect(repository.reorderScenes(['two', 'one']).map((item) => item.slug)).toEqual(['two', 'one'])
+    expect(repository.listScenes().map(({ slug, sortOrder }) => [slug, sortOrder])).toEqual([['two', 0], ['one', 1]])
+  })
 })

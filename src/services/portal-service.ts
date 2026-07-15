@@ -1,6 +1,6 @@
 import type { FocusState, PortalRepository, RecentVisit, Scene, SceneUpdate } from '@/lib/contracts'
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors'
-import { focusSchema, sceneSchema, sceneUpdateSchema, searchQuerySchema, slugSchema, visitedAtSchema } from '@/lib/validation'
+import { focusSchema, sceneOrderSchema, sceneSchema, sceneUpdateSchema, searchQuerySchema, slugSchema, visitedAtSchema } from '@/lib/validation'
 import type { ZodType } from 'zod'
 
 export interface HomeData {
@@ -12,9 +12,11 @@ export interface HomeData {
 
 export interface PortalService {
   getHomeData(): HomeData
+  listScenesForManagement(): Scene[]
   getScene(slug: string): Scene
   createScene(scene: Scene): Scene
   updateScene(slug: string, patch: SceneUpdate): Scene
+  reorderScenes(orderedSlugs: string[]): Scene[]
   deleteScene(slug: string): void
   searchScenes(query: string): Scene[]
   setFocus(focus: FocusState): FocusState
@@ -54,6 +56,8 @@ export function createPortalService(repository: PortalRepository): PortalService
       }
     },
 
+    listScenesForManagement: () => repository.listScenes({ includeDisabled: true }),
+
     getScene: requireScene,
 
     createScene(candidate) {
@@ -72,6 +76,16 @@ export function createPortalService(repository: PortalRepository): PortalService
       const saved = repository.updateScene(validatedSlug, merged)
       if (!saved.enabled && repository.getFocus()?.sceneSlug === validatedSlug) repository.clearFocus()
       return saved
+    },
+
+    reorderScenes(candidate) {
+      const orderedSlugs = parse(sceneOrderSchema, candidate)
+      const scenes = orderedSlugs.map(requireScene)
+      const space = scenes[0]!.space
+      if (scenes.some((scene) => scene.space !== space)) throw new ValidationError('只能在同一空间内排序')
+      const expected = repository.listScenes({ includeDisabled: true }).filter((scene) => scene.space === space).map((scene) => scene.slug)
+      if (expected.length !== orderedSlugs.length || expected.some((slug) => !orderedSlugs.includes(slug))) throw new ValidationError('场景顺序必须包含该空间的全部场景')
+      return repository.reorderScenes(orderedSlugs)
     },
 
     deleteScene(slug) {

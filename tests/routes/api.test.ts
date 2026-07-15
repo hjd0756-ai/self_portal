@@ -39,6 +39,18 @@ describe('portal route handlers', () => {
     expect((await json(response)).data).toHaveLength(4)
   })
 
+  it('lists disabled scenes and atomically reorders a complete space with one request', async () => {
+    const sceneRoute = await import('@/app/api/scenes/route')
+    const itemRoute = await import('@/app/api/scenes/[slug]/route')
+    await itemRoute.PUT(new Request('http://localhost/api/scenes/fitness', { method: 'PUT', body: JSON.stringify({ enabled: false }) }), { params: Promise.resolve({ slug: 'fitness' }) })
+    const listed = await json(await sceneRoute.GET()) as { data: Scene[] }
+    expect(listed.data.find((scene) => scene.slug === 'fitness')?.enabled).toBe(false)
+    const life = listed.data.filter((scene) => scene.space === 'life').map((scene) => scene.slug).reverse()
+    const response = await sceneRoute.PUT(new Request('http://localhost/api/scenes', { method: 'PUT', body: JSON.stringify({ orderedSlugs: life }) }))
+    expect(response.status).toBe(200)
+    expect(((await json(response)).data as Scene[]).map((scene) => scene.slug)).toEqual(life)
+  })
+
   it('reports malformed scene fields with 400', async () => {
     const { POST } = await import('@/app/api/scenes/route')
     const response = await POST(new Request('http://localhost/api/scenes', {

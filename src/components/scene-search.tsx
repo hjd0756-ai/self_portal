@@ -4,26 +4,47 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Scene } from '@/lib/contracts'
+import { readClientResponse } from '@/lib/client-response'
 
 export function SceneSearch() {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const requestIdRef = useRef(0)
+  const openRef = useRef(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Scene[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [completedQuery, setCompletedQuery] = useState('')
+  const [searchError, setSearchError] = useState('')
+
+  const openDialog = () => {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    openRef.current = true
+    setOpen(true)
+  }
+
+  const closeDialog = () => {
+    openRef.current = false
+    setOpen(false)
+    openerRef.current?.focus()
+  }
 
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setOpen(true)
+        openDialog()
       }
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape' && openRef.current) closeDialog()
     }
     window.addEventListener('keydown', onShortcut)
-    return () => window.removeEventListener('keydown', onShortcut)
+    return () => {
+      window.removeEventListener('keydown', onShortcut)
+      if (openRef.current) openerRef.current?.focus()
+    }
   }, [])
 
   useEffect(() => {
@@ -33,16 +54,18 @@ export function SceneSearch() {
   useEffect(() => {
     const trimmed = query.trim()
     if (!trimmed) return
+    const requestId = requestIdRef.current
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal })
-        const body = await response.json() as { data?: Scene[] }
-        if (!response.ok) return
-        setResults(body.data ?? [])
+        const result = await readClientResponse<Scene[]>(response)
+        if (requestId !== requestIdRef.current) return
+        if (!result.ok || !Array.isArray(result.data)) { setSearchError('搜索暂时不可用，请重试'); return }
+        setResults(result.data)
         setCompletedQuery(trimmed)
       } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) setCompletedQuery(trimmed)
+        if (requestId === requestIdRef.current && !(error instanceof DOMException && error.name === 'AbortError')) setSearchError('搜索暂时不可用，请重试')
       }
     }, 150)
     return () => {
@@ -52,16 +75,30 @@ export function SceneSearch() {
   }, [query])
 
   const changeQuery = (value: string) => {
+    requestIdRef.current += 1
     setQuery(value)
     setResults([])
     setActiveIndex(0)
     setCompletedQuery('')
+    setSearchError('')
   }
 
   const navigate = (scene: Scene) => {
     if (!scene.path.startsWith('/') || scene.path.startsWith('//')) return
-    setOpen(false)
+    closeDialog()
     router.push(scene.path)
+  }
+
+  const containFocus = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab') return
+    const focusable = [...(dialogRef.current?.querySelectorAll<HTMLElement>('input, button, a[href], select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])].filter((element) => !element.hasAttribute('disabled'))
+    if (!focusable.length) return
+    const first = focusable[0]!
+    const last = focusable[focusable.length - 1]!
+    if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault()
+      ;(event.shiftKey ? last : first).focus()
+    }
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -79,10 +116,10 @@ export function SceneSearch() {
 
   return (
     <>
-      <a className="header-link header-button" href="/search" aria-label="搜索场景" onClick={(event) => { event.preventDefault(); setOpen(true) }}>搜索</a>
+      <a className="header-link header-button" href="/search" aria-label="搜索场景" onClick={(event) => { event.preventDefault(); openDialog() }}>搜索</a>
       {open ? (
-        <div className="search-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
-          <section className="search-dialog" role="dialog" aria-modal="true" aria-label="搜索场景">
+        <div data-testid="search-backdrop" className="search-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
+          <section ref={dialogRef} className="search-dialog" role="dialog" aria-modal="true" aria-label="搜索场景" onKeyDown={containFocus}>
             <label htmlFor="scene-search">搜索场景</label>
             <input
               ref={inputRef}
@@ -111,6 +148,8 @@ export function SceneSearch() {
               ))}
             </div>
             {completedQuery && results.length === 0 ? <p className="search-empty">没有找到场景。<Link href="/settings">前往场景设置</Link></p> : null}
+            {searchError ? <p className="search-empty" role="alert">{searchError}</p> : null}
+            <button className="search-close" type="button" aria-label="关闭搜索" onClick={closeDialog}>关闭</button>
           </section>
         </div>
       ) : null}
