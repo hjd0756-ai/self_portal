@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { getScene, notFound } = vi.hoisted(() => ({
@@ -63,11 +64,15 @@ describe('scene placeholder page', () => {
 })
 
 describe('RecentVisitTracker', () => {
-  it('posts the scene slug once after mount and ignores a failed request', async () => {
+  it('posts once during StrictMode replay and again for a genuine new mount', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('offline'))
     vi.stubGlobal('fetch', fetchMock)
 
-    render(<RecentVisitTracker sceneSlug="reading" />)
+    const firstMount = render(
+      <StrictMode>
+        <RecentVisitTracker sceneSlug="reading" />
+      </StrictMode>,
+    )
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
     expect(fetchMock).toHaveBeenCalledWith('/api/recent', {
@@ -75,6 +80,14 @@ describe('RecentVisitTracker', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ sceneSlug: 'reading' }),
     })
+
+    firstMount.unmount()
+    render(
+      <StrictMode>
+        <RecentVisitTracker sceneSlug="reading" />
+      </StrictMode>,
+    )
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
   })
 })
 
