@@ -1,6 +1,6 @@
 # Personal Portal V1 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build the approved local personal-portal shell with separated work/life entry points, configurable scenes, current focus, recent visits, scene search, and placeholder pages.
 
@@ -68,7 +68,7 @@ The repository is the only SQL-aware unit. The service is the only unit that enf
 - Produces: npm scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:watch`, `test:e2e`.
 - Produces: path alias `@/* -> src/*` and a jsdom test environment.
 
-- [ ] **Step 1: Create package metadata and install locked dependencies**
+- [x] **Step 1: Create package metadata and install locked dependencies**
 
 Run:
 
@@ -95,7 +95,7 @@ Replace `package.json` scripts with:
 }
 ```
 
-- [ ] **Step 2: Add a failing smoke test**
+- [x] **Step 2: Add a failing smoke test**
 
 Create `tests/components/portal-home.test.tsx`:
 
@@ -109,7 +109,7 @@ it('introduces the personal portal', () => {
 })
 ```
 
-- [ ] **Step 3: Configure Vitest and verify the test fails**
+- [x] **Step 3: Configure Vitest and verify the test fails**
 
 Create `vitest.config.ts` with jsdom, React plugin, `@` alias, and `tests/setup.ts`; import `@testing-library/jest-dom/vitest` in setup.
 
@@ -117,7 +117,7 @@ Run: `npm.cmd test -- tests/components/portal-home.test.tsx`
 
 Expected: FAIL because `src/app/page.tsx` does not exist.
 
-- [ ] **Step 4: Implement the minimal app shell**
+- [x] **Step 4: Implement the minimal app shell**
 
 Create `src/app/page.tsx`:
 
@@ -129,7 +129,7 @@ export default function Home() {
 
 Create the root layout with `lang="zh-CN"`, metadata title `NEBULA · 我的门户`, and `globals.css`. Set body margin to zero, background `#080a0f`, text `#f5f6f8`, and system sans-serif fonts.
 
-- [ ] **Step 5: Complete configuration and verify foundation**
+- [x] **Step 5: Complete configuration and verify foundation**
 
 Configure Next.js for Node runtime, ESLint flat config, strict TypeScript, Playwright `baseURL: http://127.0.0.1:3000`, and add `data/*.db*` to `.gitignore`.
 
@@ -143,7 +143,7 @@ npm.cmd run lint
 
 Expected: all commands exit 0 and the smoke test reports 1 passed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add package.json package-lock.json next.config.ts tsconfig.json eslint.config.mjs vitest.config.ts playwright.config.ts src tests/setup.ts data/.gitkeep .gitignore
@@ -163,7 +163,7 @@ git commit -m "chore: initialize portal application"
 - Produces: `createPortalRepository(dbPath?: string): PortalRepository`.
 - Produces: `initializeDatabase(repository: PortalRepository): void`.
 
-- [ ] **Step 1: Define contracts and write failing seed tests**
+- [x] **Step 1: Define contracts and write failing seed tests**
 
 Define `Scene` with `slug`, `space`, `name`, `subtitle`, `description`, `icon`, `accent`, `sortOrder`, `enabled`, `path`, and `builtIn`. Define repository methods:
 
@@ -186,13 +186,13 @@ export interface PortalRepository {
 
 In `tests/db/repository.test.ts`, create each repository with a temporary database path and assert that two calls to `seedBuiltIns()` still produce exactly these slugs in order: `resume-screening`, `second-brain`, `reading`, `fitness`.
 
-- [ ] **Step 2: Run the repository test to verify failure**
+- [x] **Step 2: Run the repository test to verify failure**
 
 Run: `npm.cmd test -- tests/db/repository.test.ts`
 
 Expected: FAIL because `createPortalRepository` is missing.
 
-- [ ] **Step 3: Implement schema and repository**
+- [x] **Step 3: Implement schema and repository**
 
 Use STRICT SQLite tables:
 
@@ -236,7 +236,7 @@ Use these exact built-in records:
 | `reading` | `life` | `读书` | `READING` | `/scenes/reading` | `book` | `#c29fff` | 20 |
 | `fitness` | `life` | `健身` | `FITNESS` | `/scenes/fitness` | `arrow-up-right` | `#62d3b1` | 30 |
 
-- [ ] **Step 4: Add persistence and constraint tests**
+- [x] **Step 4: Add persistence and constraint tests**
 
 Test restart persistence, unique slug rejection, work/life constraint rejection, recent-visit upsert without duplicates, and three-item descending recent order.
 
@@ -244,7 +244,7 @@ Run: `npm.cmd test -- tests/db/repository.test.ts`
 
 Expected: all repository tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add src/lib/contracts.ts src/db tests/db/repository.test.ts
@@ -264,7 +264,7 @@ git commit -m "feat: add portal database repository"
 - Produces: `createPortalService(repository): PortalService`.
 - Produces methods `getHomeData`, `getScene`, `createScene`, `updateScene`, `deleteScene`, `searchScenes`, `setFocus`, `clearFocus`, `recordVisit`.
 
-- [ ] **Step 1: Write failing service rule tests**
+- [x] **Step 1: Write failing service rule tests**
 
 Cover these exact rules:
 
@@ -275,21 +275,21 @@ it('clears focus when its scene is disabled', () => { service.setFocus({ sceneSl
 it('searches name subtitle and description case-insensitively', () => expect(service.searchScenes('second brain').map(s => s.slug)).toContain('second-brain'))
 ```
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `npm.cmd test -- tests/services/portal-service.test.ts`
 
 Expected: FAIL because the service and schemas are missing.
 
-- [ ] **Step 3: Implement Zod schemas and errors**
+- [x] **Step 3: Implement Zod schemas and errors**
 
 Use `z.enum(['work','life'])`, slug regex `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`, internal path regex `/^\/(?!\/)/`, hex accent regex `/^#[0-9a-fA-F]{6}$/`, trimmed names of 1–40 characters, descriptions of 1–240 characters, and focus next steps of 1–120 characters. Define `ValidationError`, `NotFoundError`, and `ConflictError` with stable error codes.
 
-- [ ] **Step 4: Implement service rules**
+- [x] **Step 4: Implement service rules**
 
 `getHomeData()` returns enabled scenes grouped by `work` and `life`, focus joined to its scene, and at most three recent enabled scenes. `updateScene()` ignores attempts to change `slug`, validates the merged record, clears focus when disabling the focused scene, and returns the saved scene. `searchScenes()` returns enabled matches ordered by space and sort order.
 
-- [ ] **Step 5: Verify service tests and commit**
+- [x] **Step 5: Verify service tests and commit**
 
 Run: `npm.cmd test -- tests/services/portal-service.test.ts tests/db/repository.test.ts`
 
@@ -315,7 +315,7 @@ git commit -m "feat: add portal domain service"
 
 `src/lib/portal.ts` creates the repository once per server process, calls `migrate()` and `seedBuiltIns()` before exporting the singleton service, and honors `PORTAL_DB_PATH` for tests.
 
-- [ ] **Step 1: Write failing route tests**
+- [x] **Step 1: Write failing route tests**
 
 Call exported route functions with `Request` objects and assert:
 
@@ -328,17 +328,17 @@ Call exported route functions with `Request` objects and assert:
 - `POST /api/recent` rejects an unknown scene.
 - `GET /api/search?q=读书` returns only the reading scene.
 
-- [ ] **Step 2: Run route tests to verify failure**
+- [x] **Step 2: Run route tests to verify failure**
 
 Run: `npm.cmd test -- tests/routes/api.test.ts`
 
 Expected: FAIL because route handlers are missing.
 
-- [ ] **Step 3: Implement HTTP mapping and handlers**
+- [x] **Step 3: Implement HTTP mapping and handlers**
 
 Map `ValidationError -> 400`, `NotFoundError -> 404`, `ConflictError -> 409`, and unknown errors to status 500 with message `门户暂时无法完成此操作`. Keep stack traces server-side. Each handler parses JSON once, delegates to the service, and returns `Response.json`.
 
-- [ ] **Step 4: Verify API behavior and commit**
+- [x] **Step 4: Verify API behavior and commit**
 
 Run: `npm.cmd test -- tests/routes/api.test.ts tests/services/portal-service.test.ts`
 
@@ -361,21 +361,21 @@ git commit -m "feat: expose portal APIs"
 - Consumes: `HomeData` from `PortalService.getHomeData()`.
 - Produces: semantic links for every scene and `/settings`, with no client-side database access.
 
-- [ ] **Step 1: Expand the failing component tests**
+- [x] **Step 1: Expand the failing component tests**
 
 Render `PortalHome` with fixture data and assert one `工作空间` heading, one `生活空间` heading, the four scene names, an accessible `搜索场景` control, and no invented counts. Add an empty-state test asserting `还没有最近访问的场景`.
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `npm.cmd test -- tests/components/portal-home.test.tsx`
 
 Expected: FAIL because the components do not exist.
 
-- [ ] **Step 3: Implement semantic component structure**
+- [x] **Step 3: Implement semantic component structure**
 
 `page.tsx` calls `portalService.getHomeData()` in a try/catch. Success renders `PortalHome`; failure renders the same header and section skeleton plus `门户数据暂时无法读取` and a reload button. `SceneCard` renders an internal `Link`, its visible name/subtitle/description, and an `aria-label` of `进入场景：<name>`.
 
-- [ ] **Step 4: Implement the approved visual tokens**
+- [x] **Step 4: Implement the approved visual tokens**
 
 Use these exact CSS variables:
 
@@ -395,7 +395,7 @@ Use these exact CSS variables:
 
 Desktop: two-column hero, full-width work card, three-column life grid. Below 850px: all become one column. Cards move up 4px on hover, show a visible `:focus-visible` outline, and disable transforms inside `@media (prefers-reduced-motion: reduce)`.
 
-- [ ] **Step 5: Verify homepage and commit**
+- [x] **Step 5: Verify homepage and commit**
 
 Run:
 
@@ -425,25 +425,25 @@ git commit -m "feat: build portal homepage"
 - Consumes: `/api/search`, `/api/focus`, `/api/scenes`, `/api/scenes/[slug]`.
 - Produces: keyboard-accessible search dialog and scene-management form.
 
-- [ ] **Step 1: Write failing interaction tests**
+- [x] **Step 1: Write failing interaction tests**
 
 Using mocked `fetch`, verify Cmd/Ctrl+K opens search, Escape closes it, ArrowDown/ArrowUp changes the active option, Enter navigates to the selected internal path, and no-result state links to settings. Verify scene form retains values after a 400 response and displays returned field errors.
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `npm.cmd test -- tests/components/portal-controls.test.tsx`
 
 Expected: FAIL because controls are missing.
 
-- [ ] **Step 3: Implement search and focus controls**
+- [x] **Step 3: Implement search and focus controls**
 
 Debounce search by 150ms; do not request when the trimmed query is empty. Use a dialog with listbox semantics and active-descendant. Focus editing uses a scene select plus next-step input, saves through `PUT /api/focus`, and offers a clear button through `DELETE /api/focus`.
 
-- [ ] **Step 4: Implement scene management**
+- [x] **Step 4: Implement scene management**
 
 Render work and life lists separately. Create/edit fields match the scene schema; slug becomes read-only after creation. Provide move-up/move-down buttons rather than drag-only sorting. Built-ins show `内置` and have no delete action; custom scenes require an inline confirmation before DELETE. After each success, refresh server data with `router.refresh()`.
 
-- [ ] **Step 5: Verify controls and commit**
+- [x] **Step 5: Verify controls and commit**
 
 Run:
 
@@ -472,21 +472,21 @@ git commit -m "feat: add portal controls"
 - Consumes: `portalService.getScene(slug)` and `POST /api/recent`.
 - Produces: consistent placeholder page for all valid scenes and a safe fallback for unknown paths.
 
-- [ ] **Step 1: Write failing page tests**
+- [x] **Step 1: Write failing page tests**
 
 Assert a valid scene page shows scene name, space label, description, `这个空间即将建设`, and `返回门户`. Assert an unknown slug shows `这个场景还不存在` and links to `/settings`. Assert the visit tracker posts the slug once after mount.
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `npm.cmd test -- tests/components/scene-page.test.tsx`
 
 Expected: FAIL because the dynamic page is missing.
 
-- [ ] **Step 3: Implement placeholder and failure pages**
+- [x] **Step 3: Implement placeholder and failure pages**
 
 Resolve the awaited Next.js 16 `params`, fetch the scene directly through the service, and call `notFound()` for an unknown slug. Use the scene accent only for a constrained CSS custom property value already validated by Zod. The client tracker sends `{ sceneSlug }` to `/api/recent`; failure is non-blocking and logs no personal data.
 
-- [ ] **Step 4: Verify pages and commit**
+- [x] **Step 4: Verify pages and commit**
 
 Run:
 
@@ -515,25 +515,25 @@ git commit -m "feat: add scene placeholder pages"
 - Consumes: complete portal application.
 - Produces: repeatable acceptance suite and updated project status.
 
-- [ ] **Step 1: Write failing Playwright acceptance tests**
+- [x] **Step 1: Write failing Playwright acceptance tests**
 
 Cover desktop and mobile projects with isolated temporary database paths. Test: four seeded entries; work/life separation; scene navigation and return; recent ordering; search by Chinese and English metadata; no-result state; focus set/clear; custom scene creation, ordering, disable/enable, restart persistence; unknown scene fallback; and keyboard-only traversal.
 
-- [ ] **Step 2: Run E2E tests to verify at least one failure**
+- [x] **Step 2: Run E2E tests to verify at least one failure**
 
 Run: `npm.cmd run test:e2e`
 
 Expected: FAIL until Playwright webServer and database reset hooks are complete.
 
-- [ ] **Step 3: Complete deterministic E2E setup**
+- [x] **Step 3: Complete deterministic E2E setup**
 
 Set `PORTAL_DB_PATH` to a per-worker temp file, initialize before each suite, and remove it after the suite. Configure Playwright projects for Desktop Chrome at 1440×1000 and Mobile Chrome at 390×844. Capture screenshots only on failure.
 
-- [ ] **Step 4: Perform visual and accessibility QA**
+- [x] **Step 4: Perform visual and accessibility QA**
 
 At 1440px, verify the hero is two columns, work is full width, and life is three columns. At 390px, verify a single column with no horizontal scroll. Check visible focus, reduced motion, dialog focus return, text contrast, empty states, and that no fabricated counts appear.
 
-- [ ] **Step 5: Run the full release gate**
+- [x] **Step 5: Run the full release gate**
 
 Run:
 
@@ -547,7 +547,7 @@ npm.cmd run test:e2e
 
 Expected: every command exits 0; Vitest and Playwright report zero failures; Next.js production build completes.
 
-- [ ] **Step 6: Update project documentation**
+- [x] **Step 6: Update project documentation**
 
 In `README.md`, change portal development status to completed only after Step 5 passes, mark the V1 implementation-plan and implementation checklist items complete, and add local commands:
 
@@ -558,7 +558,7 @@ npm.cmd run dev
 
 Keep every concrete space marked unbuilt.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add e2e playwright.config.ts README.md docs/superpowers/plans/2026-07-15-personal-portal-v1.md
@@ -569,12 +569,12 @@ git commit -m "test: verify portal V1 acceptance"
 
 ## Final Acceptance Checklist
 
-- [ ] The homepage matches the approved dark portal composition and separates work from life.
-- [ ] Exactly four seeded scenes appear without fabricated metrics.
-- [ ] Scene configuration, focus, and recent visits survive a server restart.
-- [ ] Search is scene-only, keyboard accessible, and handles no results.
-- [ ] Built-in scenes cannot be deleted; custom scenes can be managed safely.
-- [ ] Valid scene routes show honest placeholders; unknown routes show a useful fallback.
-- [ ] Desktop and mobile layouts pass visual QA and reduced-motion checks.
-- [ ] Lint, typecheck, unit/component tests, production build, and E2E tests all pass.
-- [ ] README remains the project-level index and concrete spaces remain outside Portal V1.
+- [x] The homepage matches the approved dark portal composition and separates work from life.
+- [x] Exactly four seeded scenes appear without fabricated metrics.
+- [x] Scene configuration, focus, and recent visits survive a server restart.
+- [x] Search is scene-only, keyboard accessible, and handles no results.
+- [x] Built-in scenes cannot be deleted; custom scenes can be managed safely.
+- [x] Valid scene routes show honest placeholders; unknown routes show a useful fallback.
+- [x] Desktop and mobile layouts pass visual QA and reduced-motion checks.
+- [x] Lint, typecheck, unit/component tests, production build, and E2E tests all pass.
+- [x] README remains the project-level index and concrete spaces remain outside Portal V1.
