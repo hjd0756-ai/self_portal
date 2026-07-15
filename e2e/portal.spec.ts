@@ -1,12 +1,20 @@
 import { expect, test } from '@playwright/test'
+import { restartServer } from './server-lifecycle'
 
 test.describe.configure({ mode: 'serial' })
 
-test('seeded portal, separation, navigation, recent order and fallback', async ({ page }) => {
+test('seeded portal, separation, navigation, recent order and fallback', async ({ page }, testInfo) => {
   await page.goto('/')
+  await expect(page.getByText('还没有设置当前焦点')).toBeVisible()
+  if (testInfo.project.name === 'Desktop Chrome') await expect(page.getByText('还没有最近访问的场景')).toBeVisible()
   await expect(page.getByRole('heading', { name: '工作空间' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '生活空间' })).toBeVisible()
-  for (const name of ['简历筛选', '我的第二大脑', '读书', '健身']) await expect(page.getByRole('link', { name: `进入场景：${name}` })).toBeVisible()
+  const work = page.locator('[aria-labelledby="work-title"]')
+  const life = page.locator('[aria-labelledby="life-title"]')
+  await expect(work.getByRole('link', { name: '进入场景：简历筛选' })).toBeVisible()
+  for (const name of ['我的第二大脑', '读书', '健身']) await expect(life.getByRole('link', { name: `进入场景：${name}` })).toBeVisible()
+  await expect(work.locator('.scene-card')).toHaveCount(1)
+  await expect(life.locator('.scene-card')).toHaveCount(3)
   await expect(page.locator('.scene-card')).toHaveCount(4)
   await expect(page.getByText(/\d+\s*(个|项|条|次)/)).toHaveCount(0)
 
@@ -40,16 +48,59 @@ test('searches Chinese and English metadata and returns focus to opener', async 
 
 test('sets and clears focus using keyboard-only traversal', async ({ page }) => {
   await page.goto('/')
-  await page.keyboard.press('Tab')
-  await expect(page.locator(':focus')).toBeVisible()
-  await page.getByRole('button', { name: '编辑当前焦点' }).focus()
+  const tabTo = async (name: string) => {
+    for (let i = 0; i < 30; i += 1) {
+      await page.keyboard.press('Tab')
+      const focusedName = await page.evaluate(() => {
+        const element = document.activeElement as HTMLElement | null
+        if (!element || element.closest('nextjs-portal')) return ''
+        const control = element as HTMLInputElement
+        return element.getAttribute('aria-label') || control.labels?.[0]?.textContent?.trim() || element.textContent?.trim() || ''
+      })
+      if (focusedName.includes(name)) return
+    }
+    throw new Error(`Keyboard traversal did not reach ${name}`)
+  }
+  await tabTo('编辑当前焦点')
+  await expect(page.getByRole('button', { name: '编辑当前焦点' })).toBeFocused()
+  await expect(page.getByRole('button', { name: '编辑当前焦点' })).toHaveCSS('outline-style', 'solid')
   await page.keyboard.press('Enter')
-  await page.getByLabel('焦点场景').selectOption('reading')
-  await page.getByLabel('下一步').fill('继续读完这一章')
-  await page.getByRole('button', { name: '保存焦点' }).click()
+  await tabTo('焦点场景')
+  await expect(page.getByLabel('焦点场景')).toBeFocused()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowDown')
+  await tabTo('下一步')
+  await page.keyboard.type('继续读完这一章')
+  await tabTo('保存焦点')
+  await page.keyboard.press('Enter')
   await expect(page.getByText('继续读完这一章')).toBeVisible()
-  await page.getByRole('button', { name: '清除焦点' }).click()
+  await tabTo('清除焦点')
+  await expect(page.getByRole('button', { name: '清除焦点' })).toBeFocused()
+  await page.keyboard.press('Space')
   await expect(page.getByText('还没有设置当前焦点')).toBeVisible()
+})
+
+test('persists portal state across a real server process restart', async ({ page }, testInfo) => {
+  await page.goto('/settings')
+  const payload = { slug: 'restart-proof', space: 'life', name: '重启验证', subtitle: 'RESTART PROOF', description: '真实进程重启持久化', icon: 'spark', accent: '#819fff', sortOrder: 15, enabled: true, path: '/scenes/restart-proof', builtIn: false }
+  await page.request.post('/api/scenes', { data: payload })
+  await page.request.put('/api/scenes', { data: { orderedSlugs: ['second-brain', 'restart-proof', 'reading', 'fitness'] } })
+  await page.request.put('/api/scenes/restart-proof', { data: { enabled: false } })
+  await page.request.put('/api/scenes/restart-proof', { data: { enabled: true } })
+  await page.request.put('/api/focus', { data: { sceneSlug: 'restart-proof', nextStep: '重启后继续' } })
+  await page.request.post('/api/recent', { data: { sceneSlug: 'restart-proof' } })
+  const context = page.context()
+  await page.close()
+  await restartServer(String(testInfo.config.metadata.stateFile))
+  const restartedPage = await context.newPage()
+  await restartedPage.goto('/')
+  await expect(restartedPage.getByText('重启后继续')).toBeVisible()
+  await expect(restartedPage.locator('.recent-links a').first()).toHaveText('重启验证')
+  await restartedPage.goto('/settings')
+  const lifeItems = restartedPage.locator('[aria-labelledby="life-manager-title"] li')
+  await expect(lifeItems.nth(1)).toContainText('重启验证')
+  await restartedPage.request.delete('/api/focus')
+  await restartedPage.request.delete('/api/scenes/restart-proof')
 })
 
 test('creates, orders, disables and re-enables a custom scene', async ({ page }) => {
@@ -93,6 +144,15 @@ test('matches desktop/mobile composition and accessibility preferences', async (
   const lifeColumns = await page.locator('.life-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
   expect(heroColumns).toBe(testInfo.project.name === 'Desktop Chrome' ? 2 : 1)
   expect(lifeColumns).toBe(testInfo.project.name === 'Desktop Chrome' ? 3 : 1)
+  const widths = await page.locator('.work-grid').evaluate((el) => ({ grid: el.getBoundingClientRect().width, card: el.querySelector('.scene-card')!.getBoundingClientRect().width }))
+  expect(Math.abs(widths.grid - widths.card)).toBeLessThanOrEqual(1)
+  const contrast = await page.locator('.hero__copy').evaluate((el) => {
+    const rgb = (value: string) => value.match(/\d+(?:\.\d+)?/g)!.slice(0, 3).map(Number)
+    const lum = (values: number[]) => values.map((v) => v / 255).map((v) => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0)
+    const fg = lum(rgb(getComputedStyle(el).color)); const bg = lum(rgb(getComputedStyle(document.body).backgroundColor))
+    return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05)
+  })
+  expect(contrast).toBeGreaterThanOrEqual(4.5)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('.scene-card').first()).toHaveCSS('transition-duration', '0s')
 })

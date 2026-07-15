@@ -78,7 +78,7 @@ input, select, textarea { font: inherit; }
 .scene-card::before { position: absolute; z-index: 0; width: 150px; height: 120px; content: ""; top: -80px; right: -35px; border-radius: 50%; background: var(--scene-accent); filter: blur(38px); opacity: .32; }
 .scene-card > * { position: relative; z-index: 1; }
 .scene-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.17); }
-.scene-card:focus-visible, .header-link:focus-visible, .portal-mark:focus-visible, .manage-link:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+.scene-card:focus-visible, .header-link:focus-visible, .portal-mark:focus-visible, .manage-link:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
 .scene-card--work { min-height: 190px; padding: 32px 34px; background: linear-gradient(120deg, #222c40, var(--surface-strong)); }
 .scene-card--life { min-height: 235px; padding: 20px; }
 .scene-card__icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 34px; border: 1px solid var(--line); border-radius: 12px; }
