@@ -7,11 +7,16 @@ vi.mock('next/navigation', () => ({
 }))
 
 import SecondBrainRoot from '@/app/page'
+import nextConfig from '../next.config'
 
 describe('Second Brain root', () => {
-  it('redirects within the configured base path', () => {
+  it('combines the fixed base path with the internal redirect into the public home location', () => {
     SecondBrainRoot()
 
+    expect(nextConfig.basePath).toBe('/spaces/second-brain')
     expect(redirectMock).toHaveBeenCalledWith('/home')
+
+    const internalLocation = redirectMock.mock.lastCall?.[0]
+    expect(`${nextConfig.basePath}${internalLocation}`).toBe('/spaces/second-brain/home')
   })
 })
