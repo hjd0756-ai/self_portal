@@ -17,7 +17,10 @@ it('accepts the V1 Second Brain contract', () => {
 
 it.each([
   { ...manifest, protocolVersion: 2 },
+  { ...manifest, id: 'Second_Brain', basePath: '/spaces/Second_Brain' },
   { ...manifest, basePath: 'http://example.com' },
+  { ...manifest, basePath: '/spaces/reading' },
+  { ...manifest, healthPath: '/health' },
   { ...manifest, token: 'secret' },
 ])('rejects an invalid manifest', (candidate) => {
   expect(() => parseSpaceManifest(candidate)).toThrow()
@@ -25,4 +28,12 @@ it.each([
 
 it('rejects a health response for another space', () => {
   expect(() => parseSpaceHealth({ protocolVersion: 1, spaceId: 'reading', status: 'ready' }, manifest)).toThrow()
+})
+
+it.each([
+  { protocolVersion: 2, spaceId: 'second-brain', status: 'ready' },
+  { protocolVersion: 1, spaceId: 'second-brain', status: 'starting' },
+  { protocolVersion: 1, spaceId: 'second-brain', status: 'ready', token: 'secret' },
+])('rejects an invalid health response', (candidate) => {
+  expect(() => parseSpaceHealth(candidate, manifest)).toThrow()
 })
