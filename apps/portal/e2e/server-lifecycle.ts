@@ -57,6 +57,14 @@ async function waitReady(expected: boolean) {
   throw new Error(`Server did not become ${expected ? 'ready' : 'stopped'} within 10 seconds`)
 }
 
+async function isPortReady() {
+  try {
+    return (await fetch(`http://127.0.0.1:${port()}/`)).ok
+  } catch {
+    return false
+  }
+}
+
 const productionCleanupOperations: CleanupOperations = {
   lookup: processInfo,
   killTree: async (pid) => { await execFileAsync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }) },
@@ -130,7 +138,7 @@ export async function stopServer(explicitStateFile?: string) {
   const state = JSON.parse(await readFile(explicitStateFile ?? statePath(), 'utf8')) as ServerState
   const info = await processInfo(state.pid)
   if (!info) {
-    await waitReady(false)
+    if (await isPortReady()) throw new Error('Server did not become stopped: orphan listener remains')
     return state
   }
   if (info.CreationDate !== state.creationDate || !info.CommandLine.includes('next') || !info.CommandLine.includes(`--port ${port()}`)) {
