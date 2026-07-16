@@ -9,6 +9,7 @@ import { navigateToScene, recentVisitTimeoutMs } from '@/lib/navigate-to-scene'
 type TrackedSceneLinkProps = Omit<ComponentProps<typeof Link>, 'href'> & {
   scene: Pick<Scene, 'slug' | 'path'>
   timeoutMs?: number
+  nativeNavigation?: boolean
 }
 
 export function isPlainSameContextNavigation(event: Pick<MouseEvent<HTMLAnchorElement>, 'button' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>, target: string | undefined, download: string | boolean | undefined) {
@@ -21,8 +22,12 @@ export function isPlainSameContextNavigation(event: Pick<MouseEvent<HTMLAnchorEl
     && download === undefined
 }
 
-export function TrackedSceneLink({ scene, timeoutMs = recentVisitTimeoutMs, onClick, target, download, ...props }: TrackedSceneLinkProps) {
+export function TrackedSceneLink({ scene, timeoutMs = recentVisitTimeoutMs, nativeNavigation = false, onClick, target, download, ...props }: TrackedSceneLinkProps) {
   const router = useRouter()
+
+  if (nativeNavigation) {
+    return <a {...props} href={scene.path} target={target} download={download} onClick={onClick} />
+  }
 
   return (
     <Link

@@ -25,6 +25,18 @@ npm.cmd install
 npm.cmd run dev
 ```
 
+## Workspace and unified entry
+
+This repository is an npm-workspaces monorepo:
+
+- `apps/portal` owns the portal, registration, health checks, and the user-facing entry.
+- `apps/second-brain` is the first independent space shell.
+- `packages/space-contract` defines the strict V1 space protocol.
+
+Use the root commands for the complete workspace: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`, and `npm.cmd run test:e2e`.
+
+The portal is the only browser origin presented to users. The Second Brain entry is `/spaces/second-brain`; its internal development port is an implementation detail and must not be linked in portal UI. The first-space shell is connected and reports its construction status, while Second Brain business features remain explicitly unbuilt. The protocol rules are in [the space integration design](docs/superpowers/specs/2026-07-16-space-integration-design.md).
+
 ## V1 范围
 
 门户 V1 包含：

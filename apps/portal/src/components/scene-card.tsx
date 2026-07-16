@@ -24,6 +24,7 @@ export function SceneCard({ scene, variant = 'life', spaceStatus }: { scene: Sce
       aria-label={`进入场景：${scene.name}`}
       style={{ '--scene-accent': scene.accent } as React.CSSProperties}
       data-space-status={spaceStatus}
+      nativeNavigation={isSecondBrain}
     >
       <span className="scene-card__icon"><SceneIcon name={scene.icon} /></span>
       <span className="scene-card__subtitle">{scene.subtitle}</span>

@@ -49,6 +49,16 @@ it('tracks keyboard activation', async () => {
   await waitFor(() => expect(push).toHaveBeenCalledWith('/scenes/reading'))
 })
 
+it('keeps independent-space links as native navigation boundaries', () => {
+  render(<TrackedSceneLink scene={{ slug: 'second-brain', path: '/spaces/second-brain' }} nativeNavigation>我的第二大脑</TrackedSceneLink>)
+
+  const link = screen.getByRole('link', { name: '我的第二大脑' })
+  expect(link).toHaveAttribute('href', '/spaces/second-brain')
+  expect(fireEvent.click(link)).toBe(true)
+  expect(fetch).not.toHaveBeenCalled()
+  expect(push).not.toHaveBeenCalled()
+})
+
 it('leaves modified clicks and new-tab links to native navigation', () => {
   const plainClick = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
 

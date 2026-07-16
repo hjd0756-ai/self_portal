@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:production": "node tests/production-dynamic-routes.mjs",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test && playwright test -c playwright.portal-only.config.ts"
   },
   "dependencies": {
     "@self-portal/space-contract": "*",

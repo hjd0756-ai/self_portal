@@ -544,7 +544,7 @@ git commit -m "feat: connect portal to independent spaces"
 - Consumes: both workspace applications.
 - Produces: repeatable proof that the portal launches Second Brain under the unified origin.
 
-- [ ] **Step 1: Write the failing unified-origin Playwright test**
+- [x] **Step 1: Write the failing unified-origin Playwright test**
 
 Start both applications, open `http://127.0.0.1:3100`, click `进入场景：我的第二大脑`, and assert:
 
@@ -556,11 +556,11 @@ await expect(page.getByText('这个空间正在建设')).toBeVisible()
 
 Expected initial result: FAIL before both-app Playwright startup and rewrites are complete.
 
-- [ ] **Step 2: Configure deterministic two-app startup**
+- [x] **Step 2: Configure deterministic two-app startup**
 
 Use Playwright `webServer` entries for the portal and Second Brain with `reuseExistingServer: false`. Keep portal database isolation through `PORTAL_DB_PATH`. Require both the portal root and Second Brain health URL before tests begin.
 
-- [ ] **Step 3: Add offline fallback acceptance**
+- [x] **Step 3: Add offline fallback acceptance**
 
 In a portal-only test project, visit `/spaces/second-brain` while port `3201` is absent. Assert the fallback copy, no framework error overlay, and a working return-to-portal link.
 
@@ -578,7 +578,7 @@ git status --short
 
 Expected: all workspace commands and both online/offline browser paths pass; Git is clean after build and tests.
 
-- [ ] **Step 5: Update documentation and commit**
+- [x] **Step 5: Update documentation and commit**
 
 Update README with the workspace structure, unified commands, ports as implementation detail, first-space status, protocol spec link and explicit statement that Second Brain business features remain unbuilt.
 
