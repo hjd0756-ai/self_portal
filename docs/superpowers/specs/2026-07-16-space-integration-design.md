@@ -177,10 +177,11 @@ npm.cmd run build
 
 ### 工作区清洁度
 
-- `next-env.d.ts` 按 Next.js 约定纳入版本控制。
-- `tsconfig.json` 预先包含 Next.js 所需的 `.next/dev/types/**/*.ts`，运行 `dev` 或 `build` 后不再自动改写。
+- 按 Next.js 16 当前官方建议，将自动生成的 `next-env.d.ts` 加入 `.gitignore`，不纳入版本控制。
+- `typecheck` 在运行 TypeScript 前先执行 `next typegen`，确保全新检出也能生成所需声明。
+- `tsconfig.json` 预先包含 `.next/types/**/*.ts` 和 `.next/dev/types/**/*.ts`，运行 `dev` 或 `build` 后不再自动补写配置。
 - `*.tsbuildinfo` 加入 `.gitignore`。
-- 执行开发、测试和构建命令后，`git status --short` 不产生新的生成文件变化。
+- 执行开发、类型检查、测试和构建命令后，`git status --short` 不产生新的生成文件变化。
 
 ## 11. 交付顺序
 
