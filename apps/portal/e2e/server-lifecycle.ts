@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 
 const execFileAsync = promisify(execFile)
-const port = 3200
+const defaultPort = 3102
+const port = () => Number(process.env.PORTAL_E2E_PORT ?? defaultPort)
 
 export type ProcessIdentity = { CreationDate: string; CommandLine: string }
 type ServerState = { pid: number; creationDate: string; commandLine: string; databasePath: string; stateFile: string }
@@ -48,7 +49,7 @@ async function acquireIdentity(pid: number) {
 async function waitReady(expected: boolean) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/`)
+      const response = await fetch(`http://127.0.0.1:${port()}/`)
       if (expected && response.ok) return
     } catch { if (!expected) return }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 100))
@@ -72,7 +73,7 @@ export async function cleanupFailedStart(pid: number, knownIdentity: ProcessIden
     try { current = await operations.lookup(pid) } catch { fallbackKill(); fallbackInvoked = true }
     if (current) {
       if (knownIdentity && current.CreationDate !== knownIdentity.CreationDate) throw new Error(`Refusing to clean reused PID ${pid}`)
-      if (!current.CommandLine.includes('next') || !current.CommandLine.includes(`--port ${port}`)) throw new Error(`Refusing to clean unverified PID ${pid}`)
+      if (!current.CommandLine.includes('next') || !current.CommandLine.includes(`--port ${port()}`)) throw new Error(`Refusing to clean unverified PID ${pid}`)
       await operations.killTree(pid)
     } else if (!fallbackInvoked) fallbackKill()
     await operations.waitPortClosed()
@@ -106,8 +107,8 @@ export async function completeServerStart(pid: number, databasePath: string, sta
 }
 
 const productionSpawn: SpawnProcess = (databasePath) => {
-  const cli = resolve('node_modules/next/dist/bin/next')
-  return spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+  const cli = resolve(__dirname, '../../../node_modules/next/dist/bin/next')
+  return spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', String(port())], {
     cwd: process.cwd(), env: { ...process.env, PORTAL_DB_PATH: databasePath }, stdio: 'ignore', windowsHide: true, detached: true,
   })
 }
@@ -132,7 +133,7 @@ export async function stopServer(explicitStateFile?: string) {
     await waitReady(false)
     return state
   }
-  if (info.CreationDate !== state.creationDate || !info.CommandLine.includes('next') || !info.CommandLine.includes(`--port ${port}`)) {
+  if (info.CreationDate !== state.creationDate || !info.CommandLine.includes('next') || !info.CommandLine.includes(`--port ${port()}`)) {
     throw new Error(`Refusing to stop unverified PID ${state.pid}`)
   }
   await execFileAsync('taskkill.exe', ['/PID', String(state.pid), '/T', '/F'], { windowsHide: true }).catch(async () => {

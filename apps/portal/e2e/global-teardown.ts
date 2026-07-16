@@ -3,8 +3,9 @@ import type { FullConfig } from '@playwright/test'
 import { stopServer } from './server-lifecycle'
 
 export default async function globalTeardown(config: FullConfig) {
-  const { stateFile, tempDirectory } = config.metadata as Record<string, string>
+  const { stateFile, tempDirectory, port } = config.metadata as Record<string, string>
   process.env.PORTAL_E2E_STATE_FILE = stateFile
+  process.env.PORTAL_E2E_PORT = port
   await stopServer()
   await rm(tempDirectory, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
   try {

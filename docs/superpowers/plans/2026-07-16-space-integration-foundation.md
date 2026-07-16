@@ -564,7 +564,7 @@ Use Playwright `webServer` entries for the portal and Second Brain with `reuseEx
 
 In a portal-only test project, visit `/spaces/second-brain` while port `3201` is absent. Assert the fallback copy, no framework error overlay, and a working return-to-portal link.
 
-- [ ] **Step 4: Run the complete Monorepo release gate**
+- [x] **Step 4: Run the complete Monorepo release gate**
 
 ```powershell
 npm.cmd run lint

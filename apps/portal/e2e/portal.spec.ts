@@ -121,7 +121,6 @@ test('sets and clears focus using keyboard-only traversal', async ({ page }) => 
 })
 
 test('persists portal state across a real server process restart', async ({ page }, testInfo) => {
-  test.skip(true, 'Native Playwright webServer owns the portal lifecycle for unified-origin acceptance.')
   await page.goto('/settings')
   const payload = { slug: 'restart-proof', space: 'life', name: '重启验证', subtitle: 'RESTART PROOF', description: '真实进程重启持久化', icon: 'spark', accent: '#819fff', sortOrder: 15, enabled: true, path: '/scenes/restart-proof', builtIn: false }
   await page.request.post('/api/scenes', { data: payload })

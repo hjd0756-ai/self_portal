@@ -10,11 +10,11 @@ it('removes partial state and awaits process and port shutdown when readiness fa
   let partialState = false
   const readinessError = new Error('forced readiness failure')
   const operations: StartOperations = {
-    acquireIdentity: async () => ({ CreationDate: '2026-07-16T00:00:00.000Z', CommandLine: 'node next --port 3200' }),
+    acquireIdentity: async () => ({ CreationDate: '2026-07-16T00:00:00.000Z', CommandLine: 'node next --port 3102' }),
     writeState: async () => { partialState = true },
     waitUntilReady: async () => { throw readinessError },
     cleanup: async (_pid, identity) => {
-      expect(identity?.CommandLine).toContain('next --port 3200')
+      expect(identity?.CommandLine).toContain('next --port 3102')
       processRunning = false
       portListening = false
       partialState = false
@@ -58,7 +58,7 @@ it('attaches cleanup failure to the original startup error', async () => {
   const startupError = new Error('readiness failed')
   const cleanupError = new Error('cleanup failed')
   const operations: StartOperations = {
-    acquireIdentity: async () => ({ CreationDate: 'date', CommandLine: 'node next --port 3200' }),
+    acquireIdentity: async () => ({ CreationDate: 'date', CommandLine: 'node next --port 3102' }),
     writeState: async () => {},
     waitUntilReady: async () => { throw startupError },
     cleanup: async () => { throw cleanupError },
@@ -67,14 +67,14 @@ it('attaches cleanup failure to the original startup error', async () => {
   expect((startupError as Error & { cleanupError?: unknown }).cleanupError).toBe(cleanupError)
 })
 
-it('fails teardown when the tracked PID is absent but port 3200 still has an orphan listener', async () => {
+it('fails teardown when the tracked PID is absent but the dedicated restart port still has an orphan listener', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-stop-'))
   const stateFile = join(directory, 'server-state.json')
   const listener = createServer((_request, response) => response.end('orphan'))
   try {
-    await new Promise<void>((resolve, reject) => listener.listen(3200, '127.0.0.1', resolve).once('error', reject))
+    await new Promise<void>((resolve, reject) => listener.listen(3102, '127.0.0.1', resolve).once('error', reject))
     await writeFile(stateFile, JSON.stringify({
-      pid: 2147483647, creationDate: 'absent', commandLine: 'node next --port 3200', databasePath: 'portal.db', stateFile,
+      pid: 2147483647, creationDate: 'absent', commandLine: 'node next --port 3102', databasePath: 'portal.db', stateFile,
     }), 'utf8')
     await expect(stopServer(stateFile)).rejects.toThrow('Server did not become stopped')
   } finally {

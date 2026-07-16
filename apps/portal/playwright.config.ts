@@ -10,6 +10,7 @@ const workspaceRoot = join(__dirname, '../..')
 export default defineConfig({
   testDir: './e2e',
   testIgnore: /space-offline\.spec\.ts/,
+  grepInvert: /persists portal state across a real server process restart/,
   fullyParallel: false,
   workers: 1,
   projects: [
