@@ -67,10 +67,10 @@ it('attaches cleanup failure to the original startup error', async () => {
   expect((startupError as Error & { cleanupError?: unknown }).cleanupError).toBe(cleanupError)
 })
 
-it('fails teardown when the tracked PID is absent but the dedicated restart port still has an orphan listener', async () => {
+it.each([404, 500])('fails teardown when the tracked PID is absent but the dedicated restart port has an orphan listener returning %i', async (status) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-stop-'))
   const stateFile = join(directory, 'server-state.json')
-  const listener = createServer((_request, response) => response.end('orphan'))
+  const listener = createServer((_request, response) => { response.statusCode = status; response.end('orphan') })
   try {
     await new Promise<void>((resolve, reject) => listener.listen(3102, '127.0.0.1', resolve).once('error', reject))
     await writeFile(stateFile, JSON.stringify({
