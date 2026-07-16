@@ -7,3 +7,6 @@ dist/
 *.db-journal
 data/*.db*
 .env.local
+next-env.d.ts
+*.tsbuildinfo
+.codex/
