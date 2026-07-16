@@ -10,3 +10,5 @@ data/*.db*
 next-env.d.ts
 *.tsbuildinfo
 .codex/
+test-results/
+playwright-report/

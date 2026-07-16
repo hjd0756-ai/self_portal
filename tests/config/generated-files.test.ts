@@ -13,6 +13,8 @@ it('keeps Next.js generated type files out of Git changes', () => {
   expect(gitignore).toContain('next-env.d.ts')
   expect(gitignore).toContain('*.tsbuildinfo')
   expect(gitignore).toContain('.codex/')
+  expect(gitignore).toContain('test-results/')
+  expect(gitignore).toContain('playwright-report/')
   expect(tsconfig.include).toContain('next-env.d.ts')
   expect(tsconfig.include).toContain('.next/types/**/*.ts')
   expect(tsconfig.include).toContain('.next/dev/types/**/*.ts')
