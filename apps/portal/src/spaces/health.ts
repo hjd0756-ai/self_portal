@@ -2,6 +2,7 @@ import { parseSpaceHealth } from '@self-portal/space-contract'
 import type { SpaceRegistration } from './registry'
 
 export type SpaceAvailability = 'ready' | 'offline' | 'incompatible'
+export type SpaceStatus = SpaceAvailability | 'unknown'
 
 export async function checkSpaceHealth(
   registration: SpaceRegistration,

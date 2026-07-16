@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { HomeData } from '@/services/portal-service'
-import type { SpaceAvailability } from '@/spaces/health'
+import type { SpaceStatus } from '@/spaces/health'
 import { FocusCard } from './focus-card'
 import { PortalHeader } from './portal-header'
 import { SceneCard } from './scene-card'
@@ -11,7 +11,7 @@ const emptyData: HomeData = { work: [], life: [], focus: null, recent: [] }
 interface PortalHomeProps {
   data?: HomeData
   error?: string
-  spaceStatuses?: Record<string, SpaceAvailability>
+  spaceStatuses?: Record<string, SpaceStatus>
 }
 
 export function PortalHome({ data = emptyData, error, spaceStatuses = {} }: PortalHomeProps) {

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { checkSpaceHealth } from '@/spaces/health'
+import { checkSpaceHealth, type SpaceStatus } from '@/spaces/health'
 import { getSpaceRegistration } from '@/spaces/registry'
 
 export const dynamic = 'force-dynamic'
@@ -19,23 +19,26 @@ function StatusActions({ spaceId }: { spaceId: string }) {
 export default async function SpaceLauncher({ params }: { params: Promise<{ spaceId: string }> }) {
   const { spaceId } = await params
   const registration = getSpaceRegistration(spaceId)
+  const status: SpaceStatus = registration ? await checkSpaceHealth(registration) : 'unknown'
 
-  if (!registration) {
+  if (status === 'unknown' || !registration) {
     return (
       <main className="space-launcher">
         <section className="space-launcher__panel">
           <h1>这个空间还不存在</h1>
           <p>门户中没有找到这个空间的注册信息。</p>
-          <Link className="space-launcher__primary" href="/settings">前往设置</Link>
+          <div className="space-launcher__actions">
+            <Link href="/">返回门户</Link>
+            <Link href="/settings">场景设置</Link>
+          </div>
         </section>
       </main>
     )
   }
 
-  const availability = await checkSpaceHealth(registration)
-  if (availability === 'ready') redirect(`${registration.manifest.basePath}/home`)
+  if (status === 'ready') redirect(`${registration.manifest.basePath}/home`)
 
-  const incompatible = availability === 'incompatible'
+  const incompatible = status === 'incompatible'
   return (
     <main className="space-launcher">
       <section className="space-launcher__panel" aria-labelledby="space-status-title">

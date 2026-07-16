@@ -1,9 +1,10 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
+import { parseSecondBrainOrigin } from './space-origin'
 
 const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const secondBrainOrigin = process.env.SECOND_BRAIN_ORIGIN ?? 'http://127.0.0.1:3201'
+const secondBrainOrigin = parseSecondBrainOrigin(process.env.SECOND_BRAIN_ORIGIN)
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['better-sqlite3'],

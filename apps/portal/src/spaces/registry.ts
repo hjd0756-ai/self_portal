@@ -1,4 +1,5 @@
 import { parseSpaceManifest, type SpaceManifest } from '@self-portal/space-contract'
+import { parseSecondBrainOrigin } from '../../space-origin'
 
 export interface SpaceRegistration {
   manifest: SpaceManifest
@@ -14,7 +15,7 @@ const secondBrain = Object.freeze<SpaceRegistration>({
     basePath: '/spaces/second-brain',
     healthPath: '/api/health',
   }),
-  origin: process.env.SECOND_BRAIN_ORIGIN ?? 'http://127.0.0.1:3201',
+  origin: parseSecondBrainOrigin(process.env.SECOND_BRAIN_ORIGIN),
 })
 
 const registrations = new Map([[secondBrain.manifest.id, secondBrain]])

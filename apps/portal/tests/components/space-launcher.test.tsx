@@ -35,10 +35,12 @@ describe('space launcher', () => {
     expect(screen.getByRole('heading', { name: '空间版本暂不兼容' })).toBeInTheDocument()
   })
 
-  it('renders an unknown space with a settings link and no health request', async () => {
+  it('renders an unknown space with portal and settings links and no health request', async () => {
     render(await SpaceLauncher({ params: Promise.resolve({ spaceId: 'missing' }) }))
     expect(screen.getByRole('heading', { name: '这个空间还不存在' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '前往设置' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByText('门户中没有找到这个空间的注册信息。')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '返回门户' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: '场景设置' })).toHaveAttribute('href', '/settings')
     expect(checkSpaceHealth).not.toHaveBeenCalled()
   })
 })

@@ -1,5 +1,5 @@
 import type { Scene } from '@/lib/contracts'
-import type { SpaceAvailability } from '@/spaces/health'
+import type { SpaceStatus } from '@/spaces/health'
 import { TrackedSceneLink } from './tracked-scene-link'
 
 function SceneIcon({ name }: { name: string }) {
@@ -15,7 +15,7 @@ function SceneIcon({ name }: { name: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7" /></svg>
 }
 
-export function SceneCard({ scene, variant = 'life', spaceStatus }: { scene: Scene; variant?: 'work' | 'life'; spaceStatus?: SpaceAvailability }) {
+export function SceneCard({ scene, variant = 'life', spaceStatus }: { scene: Scene; variant?: 'work' | 'life'; spaceStatus?: SpaceStatus }) {
   const isSecondBrain = scene.slug === 'second-brain'
   return (
     <TrackedSceneLink

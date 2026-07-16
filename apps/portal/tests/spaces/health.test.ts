@@ -55,4 +55,23 @@ describe('space health', () => {
     )
     await expect(checkSpaceHealth(registration, { fetch })).resolves.toBe('incompatible')
   })
+
+  it('returns incompatible for invalid JSON', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+      new Response('{', { status: 200 }),
+    )
+    await expect(checkSpaceHealth(registration, { fetch })).resolves.toBe('incompatible')
+  })
+
+  it('clears the timeout after a completed request', async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify({
+      protocolVersion: 1,
+      spaceId: 'second-brain',
+      status: 'ready',
+    }), { status: 200 }))
+
+    await expect(checkSpaceHealth(registration, { fetch })).resolves.toBe('ready')
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
