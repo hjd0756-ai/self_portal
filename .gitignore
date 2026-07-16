@@ -5,4 +5,10 @@ node_modules/
 dist/
 *.db
 *.db-journal
+data/*.db*
 .env.local
+next-env.d.ts
+*.tsbuildinfo
+.codex/
+test-results/
+playwright-report/
