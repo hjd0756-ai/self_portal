@@ -1,7 +1,8 @@
 import { execFile, spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { chromium } from '@playwright/test'
 
@@ -10,9 +11,11 @@ const port = 3100
 const origin = `http://127.0.0.1:${port}`
 const directory = await mkdtemp(join(tmpdir(), 'portal-production-'))
 const databasePath = join(directory, 'portal.db')
-const cli = resolve('node_modules/next/dist/bin/next')
+const portalRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const monorepoRoot = resolve(portalRoot, '../..')
+const cli = resolve(monorepoRoot, 'node_modules/next/dist/bin/next')
 const child = spawn(process.execPath, [cli, 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  cwd: process.cwd(),
+  cwd: portalRoot,
   env: { ...process.env, PORTAL_DB_PATH: databasePath },
   stdio: 'ignore',
   windowsHide: true,
@@ -91,7 +94,7 @@ try {
   await page.waitForURL(origin + '/')
   await page.locator('.recent-links a').first().filter({ hasText: '读书' }).waitFor()
 
-  const manifest = JSON.parse(await readFile(resolve('.next/prerender-manifest.json'), 'utf8'))
+  const manifest = JSON.parse(await readFile(resolve(portalRoot, '.next/prerender-manifest.json'), 'utf8'))
   for (const path of ['/', '/settings']) {
     if (Object.hasOwn(manifest.routes, path)) throw new Error(`${path} is still listed as a permanent prerendered route`)
   }
