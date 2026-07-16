@@ -6,7 +6,7 @@ function readJson(path: string) {
 }
 
 it('keeps generated and local artifacts out of Git changes', () => {
-  const gitignore = readFileSync(resolve(process.cwd(), '.gitignore'), 'utf8').split(/\r?\n/)
+  const gitignore = readFileSync(resolve(process.cwd(), '../..', '.gitignore'), 'utf8').split(/\r?\n/)
   const tsconfig = readJson('tsconfig.json') as { include: string[] }
   const packageJson = readJson('package.json') as { scripts: Record<string, string> }
 
