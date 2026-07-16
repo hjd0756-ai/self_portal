@@ -587,6 +587,6 @@ git add README.md e2e apps/portal/e2e docs/superpowers/plans/2026-07-16-space-in
 git commit -m "test: verify unified second brain entry"
 ```
 
-- [ ] **Step 6: Request final review**
+- [x] **Step 6: Request final review**
 
 Generate a review package from the branch base to `HEAD`. Require the reviewer to verify contract strictness, data isolation, rewrite safety, offline behavior, unified-origin browser evidence and absence of generated-file pollution before the branch is offered for PR or merge.
