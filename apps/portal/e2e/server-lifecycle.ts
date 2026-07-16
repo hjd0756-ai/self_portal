@@ -59,12 +59,13 @@ async function waitReady(expected: boolean) {
 
 async function isPortReady() {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 700)
+  let timedOut = false
+  const timer = setTimeout(() => { timedOut = true; controller.abort() }, 700)
   try {
     await fetch(`http://127.0.0.1:${port()}/`, { signal: controller.signal })
     return true
   } catch {
-    return false
+    return timedOut
   } finally {
     clearTimeout(timer)
   }

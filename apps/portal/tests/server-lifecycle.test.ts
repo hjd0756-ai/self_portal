@@ -82,3 +82,19 @@ it.each([404, 500])('fails teardown when the tracked PID is absent but the dedic
     await rm(directory, { recursive: true, force: true })
   }
 }, 15_000)
+
+it('fails teardown when the tracked PID is absent but the dedicated restart port has a hung orphan listener', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'portal-stop-'))
+  const stateFile = join(directory, 'server-state.json')
+  const listener = createServer(() => undefined)
+  try {
+    await new Promise<void>((resolve, reject) => listener.listen(3102, '127.0.0.1', resolve).once('error', reject))
+    await writeFile(stateFile, JSON.stringify({
+      pid: 2147483647, creationDate: 'absent', commandLine: 'node next --port 3102', databasePath: 'portal.db', stateFile,
+    }), 'utf8')
+    await expect(stopServer(stateFile)).rejects.toThrow('Server did not become stopped')
+  } finally {
+    await new Promise<void>((resolve) => listener.close(() => resolve()))
+    await rm(directory, { recursive: true, force: true })
+  }
+}, 15_000)
