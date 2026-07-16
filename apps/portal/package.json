@@ -14,6 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@self-portal/space-contract": "*",
     "better-sqlite3": "^12.11.1",
     "next": "^16.2.10",
     "react": "^19.2.7",

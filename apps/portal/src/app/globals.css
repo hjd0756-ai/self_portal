@@ -85,6 +85,7 @@ input, select, textarea { font: inherit; }
 .scene-card__icon svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .scene-card--work .scene-card__icon { display: none; }
 .scene-card__subtitle { color: var(--muted); font-size: 11px; letter-spacing: .18em; }
+.scene-card__badge { margin-top: 9px; color: var(--blue); font-size: 10px; letter-spacing: .08em; }
 .scene-card strong { margin-top: 10px; font-size: 25px; letter-spacing: -.035em; }
 .scene-card__description { max-width: 680px; margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .scene-card__cta { margin-top: auto; padding-top: 18px; align-self: flex-end; color: #c7cede; font-size: 12px; }
@@ -100,6 +101,17 @@ input, select, textarea { font: inherit; }
 .error-state p { margin: 0; }
 .error-state button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-strong); color: var(--text); cursor: pointer; }
 
+.space-launcher { min-height: 100vh; display: grid; place-items: center; padding: 32px; background: radial-gradient(circle at 50% 38%, rgba(129,159,255,.09), transparent 32%), var(--bg); }
+.space-launcher__panel { width: min(100%, 590px); padding: clamp(30px, 6vw, 58px); border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, rgba(17,21,30,.98), rgba(10,13,19,.98)); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
+.space-launcher__name { margin: 0 0 18px; color: var(--blue); font-size: 12px; font-weight: 650; letter-spacing: .12em; }
+.space-launcher h1 { margin: 0; font-size: clamp(34px, 6vw, 50px); line-height: 1.08; letter-spacing: -.045em; }
+.space-launcher__panel > p:not(.space-launcher__name) { margin: 22px 0 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.space-launcher__actions { display: flex; align-items: center; gap: 22px; margin-top: 34px; }
+.space-launcher__actions form { margin: 0; }
+.space-launcher__actions button, .space-launcher__primary { display: inline-flex; align-items: center; min-height: 42px; padding: 0 17px; border: 1px solid rgba(129,159,255,.36); border-radius: 9px; background: rgba(129,159,255,.12); color: var(--text); cursor: pointer; font-size: 13px; text-decoration: none; }
+.space-launcher__actions a { color: var(--muted); font-size: 13px; text-decoration: none; }
+.space-launcher__primary { margin-top: 30px; }
+
 @media (max-width: 850px) {
   .portal-shell { width: min(calc(100% - 32px), var(--content)); }
   .portal-header { min-height: 64px; }
@@ -111,6 +123,10 @@ input, select, textarea { font: inherit; }
   .scene-card--life { min-height: 265px; }
   .scene-card--work .scene-card__cta { position: static; transform: none; }
   .recent { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .space-launcher { padding: 20px; }
+  .space-launcher__panel { padding: 30px 24px; }
+  .space-launcher__actions { align-items: stretch; flex-direction: column; gap: 16px; }
+  .space-launcher__actions button { width: 100%; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

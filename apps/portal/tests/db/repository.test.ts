@@ -55,6 +55,7 @@ describe('portal repository', () => {
       'reading',
       'fitness',
     ])
+    expect(repository.getScene('second-brain')?.path).toBe('/spaces/second-brain')
     expect(repository.listScenes().map((scene) => scene.description)).toEqual([
       '进入招聘筛选工作台。门户首版仅提供入口，具体流程将在后续空间中建设。',
       '沉淀想法、知识与项目资料，建立连接，并在需要时快速找到答案。',
@@ -81,6 +82,28 @@ describe('portal repository', () => {
 
     expect(restarted.getScene('reading')?.name).toBe('我的阅读')
     expect(restarted.getScene('custom')).toEqual(scene())
+  })
+
+  it('migrates the built-in Second Brain path without changing user-editable text', () => {
+    const repository = createRepository()
+    repository.migrate()
+    repository.seedBuiltIns()
+    repository.updateScene('second-brain', {
+      name: '我的知识花园',
+      subtitle: 'MY GARDEN',
+      description: '这些文字属于我，不应被迁移覆盖。',
+      path: '/scenes/second-brain',
+    })
+
+    repository.migrate()
+    repository.migrate()
+
+    expect(repository.getScene('second-brain')).toMatchObject({
+      name: '我的知识花园',
+      subtitle: 'MY GARDEN',
+      description: '这些文字属于我，不应被迁移覆盖。',
+      path: '/spaces/second-brain',
+    })
   })
 
   it('closes its SQLite connection so the temporary database can be deleted', () => {

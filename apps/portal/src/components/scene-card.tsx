@@ -1,4 +1,5 @@
 import type { Scene } from '@/lib/contracts'
+import type { SpaceAvailability } from '@/spaces/health'
 import { TrackedSceneLink } from './tracked-scene-link'
 
 function SceneIcon({ name }: { name: string }) {
@@ -14,19 +15,22 @@ function SceneIcon({ name }: { name: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M10 7h7v7" /></svg>
 }
 
-export function SceneCard({ scene, variant = 'life' }: { scene: Scene; variant?: 'work' | 'life' }) {
+export function SceneCard({ scene, variant = 'life', spaceStatus }: { scene: Scene; variant?: 'work' | 'life'; spaceStatus?: SpaceAvailability }) {
+  const isSecondBrain = scene.slug === 'second-brain'
   return (
     <TrackedSceneLink
       scene={scene}
       className={`scene-card scene-card--${variant}`}
       aria-label={`进入场景：${scene.name}`}
       style={{ '--scene-accent': scene.accent } as React.CSSProperties}
+      data-space-status={spaceStatus}
     >
       <span className="scene-card__icon"><SceneIcon name={scene.icon} /></span>
       <span className="scene-card__subtitle">{scene.subtitle}</span>
+      {isSecondBrain ? <span className="scene-card__badge">首个建设空间 · 独立应用</span> : null}
       <strong>{scene.name}</strong>
       <span className="scene-card__description">{scene.description}</span>
-      <span className="scene-card__cta">进入场景 <span aria-hidden="true">→</span></span>
+      <span className="scene-card__cta">{isSecondBrain ? '进入第二大脑' : '进入场景'} <span aria-hidden="true">→</span></span>
     </TrackedSceneLink>
   )
 }

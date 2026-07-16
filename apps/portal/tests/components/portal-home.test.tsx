@@ -21,7 +21,7 @@ const scene = (overrides: Partial<HomeData['work'][number]>): HomeData['work'][n
 const fixtures: HomeData = {
   work: [scene({})],
   life: [
-    scene({ slug: 'second-brain', space: 'life', name: '我的第二大脑', subtitle: 'SECOND BRAIN', path: '/scenes/second-brain' }),
+    scene({ slug: 'second-brain', space: 'life', name: '我的第二大脑', subtitle: 'SECOND BRAIN', path: '/spaces/second-brain' }),
     scene({ slug: 'reading', space: 'life', name: '读书', subtitle: 'READING', path: '/scenes/reading' }),
     scene({ slug: 'fitness', space: 'life', name: '健身', subtitle: 'FITNESS', path: '/scenes/fitness' }),
   ],
@@ -45,6 +45,17 @@ it('renders the approved portal sections and honest scene entries', () => {
 it('shows an honest empty state when there are no recent visits', () => {
   render(<PortalHome data={fixtures} />)
   expect(screen.getByText('还没有最近访问的场景')).toBeInTheDocument()
+})
+
+it('marks only Second Brain as the first independent space and uses its dedicated CTA', () => {
+  render(<PortalHome data={fixtures} spaceStatuses={{ 'second-brain': 'offline' }} />)
+
+  const secondBrain = screen.getByRole('link', { name: '进入场景：我的第二大脑' })
+  expect(secondBrain).toHaveAttribute('href', '/spaces/second-brain')
+  expect(secondBrain).toHaveTextContent('首个建设空间 · 独立应用')
+  expect(secondBrain).toHaveTextContent('进入第二大脑')
+  expect(screen.getByRole('link', { name: '进入场景：读书' })).toHaveTextContent('进入场景')
+  expect(screen.getAllByText('首个建设空间 · 独立应用')).toHaveLength(1)
 })
 
 it('renders an empty focus without progress semantics or a progress fill', () => {

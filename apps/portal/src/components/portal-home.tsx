@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { HomeData } from '@/services/portal-service'
+import type { SpaceAvailability } from '@/spaces/health'
 import { FocusCard } from './focus-card'
 import { PortalHeader } from './portal-header'
 import { SceneCard } from './scene-card'
@@ -7,7 +8,13 @@ import { TrackedSceneLink } from './tracked-scene-link'
 
 const emptyData: HomeData = { work: [], life: [], focus: null, recent: [] }
 
-export function PortalHome({ data = emptyData, error }: { data?: HomeData; error?: string }) {
+interface PortalHomeProps {
+  data?: HomeData
+  error?: string
+  spaceStatuses?: Record<string, SpaceAvailability>
+}
+
+export function PortalHome({ data = emptyData, error, spaceStatuses = {} }: PortalHomeProps) {
   return (
     <main className="portal-shell">
       <PortalHeader />
@@ -30,12 +37,12 @@ export function PortalHome({ data = emptyData, error }: { data?: HomeData; error
 
         <section className="space-group" aria-labelledby="work-title">
           <div className="space-heading"><span>WORK SPACE</span><h2 id="work-title">工作空间</h2></div>
-          <div className="work-grid">{data.work.map((scene) => <SceneCard key={scene.slug} scene={scene} variant="work" />)}</div>
+          <div className="work-grid">{data.work.map((scene) => <SceneCard key={scene.slug} scene={scene} variant="work" spaceStatus={spaceStatuses[scene.slug]} />)}</div>
         </section>
 
         <section className="space-group" aria-labelledby="life-title">
           <div className="space-heading"><span>LIFE SCENES</span><h2 id="life-title">生活空间</h2></div>
-          <div className="life-grid">{data.life.map((scene) => <SceneCard key={scene.slug} scene={scene} />)}</div>
+          <div className="life-grid">{data.life.map((scene) => <SceneCard key={scene.slug} scene={scene} spaceStatus={spaceStatuses[scene.slug]} />)}</div>
         </section>
 
         <section className="recent" aria-labelledby="recent-title">
