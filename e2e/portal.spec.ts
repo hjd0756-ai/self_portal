@@ -29,21 +29,40 @@ test('seeded portal, separation, navigation, recent order and fallback', async (
   await expect(page.getByRole('link', { name: /场景设置/ })).toHaveAttribute('href', '/settings')
 })
 
-test('records a visit before an immediate return when the client request is delayed', async ({ page }) => {
+test('waits for the recent write before scene navigation and preserves it on immediate return', async ({ page }) => {
   let releaseRequest: () => void = () => undefined
   const requestGate = new Promise<void>((resolve) => { releaseRequest = resolve })
+  let markRequestStarted: () => void = () => undefined
+  const requestStarted = new Promise<void>((resolve) => { markRequestStarted = resolve })
+  let sceneNavigationRequested = false
+
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/scenes/reading') sceneNavigationRequested = true
+  })
 
   await page.route('**/api/recent', async (route) => {
+    markRequestStarted()
     await requestGate
     await route.continue()
   })
 
   try {
     await page.goto('/')
+    await page.waitForTimeout(500)
+    sceneNavigationRequested = false
     await page.getByRole('link', { name: '进入场景：读书' }).click()
+    await requestStarted
+    await page.waitForTimeout(100)
+    await expect(page).toHaveURL('/')
+    expect(sceneNavigationRequested).toBe(false)
+    await expect(page.getByText('这个空间即将建设')).toHaveCount(0)
+
+    releaseRequest()
+    await expect(page).toHaveURL('/scenes/reading')
     await expect(page.getByText('这个空间即将建设')).toBeVisible()
     await page.getByRole('link', { name: '返回门户' }).click()
 
+    await expect(page).toHaveURL('/')
     await expect(page.locator('.recent-links a').first()).toHaveText('读书')
   } finally {
     releaseRequest()

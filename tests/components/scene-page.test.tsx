@@ -67,9 +67,13 @@ describe('scene placeholder page', () => {
     expect(screen.getByRole('link', { name: '前往场景设置' })).toHaveAttribute('href', '/settings')
   })
 
-  it('does not record a prefetched scene as visited', async () => {
+  it.each([
+    ['router prefetch 1', { 'next-router-prefetch': '1' }],
+    ['router prefetch 2', { 'next-router-prefetch': '2' }],
+    ['purpose prefetch', { purpose: 'prefetch' }],
+  ])('does not record a %s request as visited', async (_name, values) => {
     getScene.mockReturnValue(scene)
-    requestHeaders.mockResolvedValue(new Headers({ 'next-router-prefetch': '1' }))
+    requestHeaders.mockResolvedValue(new Headers(values))
 
     await ScenePage({ params: Promise.resolve({ slug: 'reading' }) })
 

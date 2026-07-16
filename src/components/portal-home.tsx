@@ -3,6 +3,7 @@ import type { HomeData } from '@/services/portal-service'
 import { FocusCard } from './focus-card'
 import { PortalHeader } from './portal-header'
 import { SceneCard } from './scene-card'
+import { TrackedSceneLink } from './tracked-scene-link'
 
 const emptyData: HomeData = { work: [], life: [], focus: null, recent: [] }
 
@@ -40,7 +41,7 @@ export function PortalHome({ data = emptyData, error }: { data?: HomeData; error
         <section className="recent" aria-labelledby="recent-title">
           <div><p>RECENTLY VISITED</p><h2 id="recent-title">最近访问</h2></div>
           {data.recent.length > 0 ? (
-            <div className="recent-links">{data.recent.map(({ scene }) => <Link key={scene.slug} href={scene.path}>{scene.name}</Link>)}</div>
+            <div className="recent-links">{data.recent.map(({ scene }) => <TrackedSceneLink key={scene.slug} scene={scene}>{scene.name}</TrackedSceneLink>)}</div>
           ) : <p className="empty-state">还没有最近访问的场景</p>}
         </section>
 

@@ -65,10 +65,13 @@ describe('scene search', () => {
   })
 
   it('uses arrows to choose an option and Enter to navigate to its internal path', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: [
-      scene(),
-      scene({ slug: 'fitness', name: '健身', path: '/scenes/fitness' }),
-    ] })))
+    let resolveRecent!: (response: Response) => void
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [
+        scene(),
+        scene({ slug: 'fitness', name: '健身', path: '/scenes/fitness' }),
+      ] })))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveRecent = resolve }))
     render(<PortalHeader />)
     fireEvent.click(screen.getByRole('link', { name: '搜索场景' }))
     const input = screen.getByRole('combobox', { name: '搜索场景' })
@@ -81,7 +84,12 @@ describe('scene search', () => {
     expect(input).toHaveAttribute('aria-activedescendant', 'scene-search-option-0')
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(push).toHaveBeenCalledWith('/scenes/fitness')
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/recent', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ sceneSlug: 'fitness' }),
+    })))
+    expect(push).not.toHaveBeenCalled()
+    resolveRecent(new Response(JSON.stringify({ data: [] })))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/scenes/fitness'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

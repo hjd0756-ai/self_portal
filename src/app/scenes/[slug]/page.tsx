@@ -18,7 +18,8 @@ export default async function ScenePage({ params }: { params: Promise<{ slug: st
   }
 
   const requestHeaders = await headers()
-  const isPrefetch = requestHeaders.get('next-router-prefetch') === '1' || requestHeaders.get('purpose') === 'prefetch'
+  const routerPrefetch = requestHeaders.get('next-router-prefetch')
+  const isPrefetch = routerPrefetch === '1' || routerPrefetch === '2' || requestHeaders.get('purpose') === 'prefetch'
   if (!isPrefetch) portalService.recordVisit(scene.slug)
 
   return (

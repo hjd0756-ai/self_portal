@@ -140,6 +140,16 @@ describe('portal route handlers', () => {
     expect(response.status).toBe(404)
   })
 
+  it('records a valid recent visit before returning the updated list', async () => {
+    const { POST } = await import('@/app/api/recent/route')
+    const response = await POST(new Request('http://localhost/api/recent', {
+      method: 'POST', body: JSON.stringify({ sceneSlug: 'reading', visitedAt: '2026-07-16T08:00:00.000Z' }),
+    }))
+
+    expect(response.status).toBe(200)
+    expect(await json(response)).toMatchObject({ data: [{ scene: { slug: 'reading' }, visitedAt: '2026-07-16T08:00:00.000Z' }] })
+  })
+
   it('searches only the matching reading scene', async () => {
     const { GET } = await import('@/app/api/search/route')
     const response = await GET(new Request('http://localhost/api/search?q=读书'))

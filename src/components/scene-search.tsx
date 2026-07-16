@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Scene } from '@/lib/contracts'
 import { readClientResponse } from '@/lib/client-response'
+import { navigateToScene } from '@/lib/navigate-to-scene'
 import { isSafeInternalPath } from '@/lib/safe-internal-path'
 
 export function SceneSearch() {
@@ -91,7 +92,7 @@ export function SceneSearch() {
   const navigate = (scene: Scene) => {
     if (!isSafeInternalPath(scene.path)) return
     closeDialog()
-    router.push(scene.path)
+    void navigateToScene(router, scene)
   }
 
   const containFocus = (event: React.KeyboardEvent<HTMLElement>) => {

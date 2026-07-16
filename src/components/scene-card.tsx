@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import type { Scene } from '@/lib/contracts'
+import { TrackedSceneLink } from './tracked-scene-link'
 
 function SceneIcon({ name }: { name: string }) {
   if (name === 'book') {
@@ -16,9 +16,9 @@ function SceneIcon({ name }: { name: string }) {
 
 export function SceneCard({ scene, variant = 'life' }: { scene: Scene; variant?: 'work' | 'life' }) {
   return (
-    <Link
+    <TrackedSceneLink
+      scene={scene}
       className={`scene-card scene-card--${variant}`}
-      href={scene.path}
       aria-label={`进入场景：${scene.name}`}
       style={{ '--scene-accent': scene.accent } as React.CSSProperties}
     >
@@ -27,6 +27,6 @@ export function SceneCard({ scene, variant = 'life' }: { scene: Scene; variant?:
       <strong>{scene.name}</strong>
       <span className="scene-card__description">{scene.description}</span>
       <span className="scene-card__cta">进入场景 <span aria-hidden="true">→</span></span>
-    </Link>
+    </TrackedSceneLink>
   )
 }
