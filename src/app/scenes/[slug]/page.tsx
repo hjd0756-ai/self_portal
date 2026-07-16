@@ -1,7 +1,7 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import type { CSSProperties } from 'react'
-import { RecentVisitTracker } from '@/components/recent-visit-tracker'
 import { NotFoundError } from '@/lib/errors'
 import { portalService } from '@/lib/portal'
 import { sceneSchema } from '@/lib/validation'
@@ -17,13 +17,16 @@ export default async function ScenePage({ params }: { params: Promise<{ slug: st
     throw error
   }
 
+  const requestHeaders = await headers()
+  const isPrefetch = requestHeaders.get('next-router-prefetch') === '1' || requestHeaders.get('purpose') === 'prefetch'
+  if (!isPrefetch) portalService.recordVisit(scene.slug)
+
   return (
     <main
       className="portal-shell settings-page"
       data-testid="scene-placeholder"
       style={{ '--scene-accent': scene.accent } as CSSProperties}
     >
-      <RecentVisitTracker sceneSlug={scene.slug} />
       <header>
         <p>{scene.space === 'work' ? '工作空间' : '生活空间'}</p>
         <h1>{scene.name}</h1>

@@ -29,6 +29,27 @@ test('seeded portal, separation, navigation, recent order and fallback', async (
   await expect(page.getByRole('link', { name: /场景设置/ })).toHaveAttribute('href', '/settings')
 })
 
+test('records a visit before an immediate return when the client request is delayed', async ({ page }) => {
+  let releaseRequest: () => void = () => undefined
+  const requestGate = new Promise<void>((resolve) => { releaseRequest = resolve })
+
+  await page.route('**/api/recent', async (route) => {
+    await requestGate
+    await route.continue()
+  })
+
+  try {
+    await page.goto('/')
+    await page.getByRole('link', { name: '进入场景：读书' }).click()
+    await expect(page.getByText('这个空间即将建设')).toBeVisible()
+    await page.getByRole('link', { name: '返回门户' }).click()
+
+    await expect(page.locator('.recent-links a').first()).toHaveText('读书')
+  } finally {
+    releaseRequest()
+  }
+})
+
 test('searches Chinese and English metadata and returns focus to opener', async ({ page }) => {
   await page.goto('/')
   const opener = page.getByRole('link', { name: '搜索场景' })
