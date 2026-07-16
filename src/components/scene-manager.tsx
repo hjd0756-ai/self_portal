@@ -27,15 +27,26 @@ export function SceneManager({ scenes }: { scenes: Scene[] }) {
   const [draft, setDraft] = useState<SceneDraft>(emptyDraft)
   const [errors, setErrors] = useState<Fields>({})
   const [confirming, setConfirming] = useState<string | null>(null)
+  const editingBuiltIn = editingSlug !== null && scenes.some((scene) => scene.slug === editingSlug && scene.builtIn)
 
   const startCreate = () => { setEditingSlug(null); setDraft(emptyDraft); setErrors({}) }
   const startEdit = (item: Scene) => { setEditingSlug(item.slug); setDraft(toDraft(item)); setErrors({}) }
   const update = <K extends keyof SceneDraft>(key: K, value: SceneDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
+  const fieldAttributes = (field: keyof SceneDraft) => ({
+    id: `scene-${field}`,
+    'aria-invalid': errors[field]?.length ? true : undefined,
+    'aria-describedby': errors[field]?.length ? `scene-${field}-error` : undefined,
+  })
+  const fieldError = (field: keyof SceneDraft) => errors[field]?.length
+    ? <p id={`scene-${field}-error`}>{errors[field].join(' ')}</p>
+    : null
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     setErrors({})
-    const payload = { ...draft, sortOrder: Number(draft.sortOrder), ...(editingSlug ? {} : { builtIn: false }) }
+    const payload = editingBuiltIn
+      ? { description: draft.description, sortOrder: Number(draft.sortOrder), enabled: draft.enabled }
+      : { ...draft, sortOrder: Number(draft.sortOrder) }
     try {
       const response = await fetch(editingSlug ? `/api/scenes/${encodeURIComponent(editingSlug)}` : '/api/scenes', {
         method: editingSlug ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
@@ -83,17 +94,21 @@ export function SceneManager({ scenes }: { scenes: Scene[] }) {
       <button type="button" onClick={startCreate}>新建场景</button>
       <form onSubmit={save} noValidate>
         <h2>{editingSlug ? '编辑场景' : '新建场景'}</h2>
-        <label>场景标识符<input value={draft.slug} readOnly={editingSlug !== null} onChange={(e) => update('slug', e.target.value)} /></label>{errors.slug?.map((value) => <p role="alert" key={value}>{value}</p>)}
-        <label>所属空间<select value={draft.space} onChange={(e) => update('space', e.target.value as Space)}><option value="work">工作</option><option value="life">生活</option></select></label>
-        <label>场景名称<input value={draft.name} onChange={(e) => update('name', e.target.value)} /></label>{errors.name?.map((value) => <p role="alert" key={value}>{value}</p>)}
-        <label>英文副标题<input value={draft.subtitle} onChange={(e) => update('subtitle', e.target.value)} /></label>
-        <label>场景说明<textarea value={draft.description} onChange={(e) => update('description', e.target.value)} /></label>
-        <label>场景图标<input value={draft.icon} onChange={(e) => update('icon', e.target.value)} /></label>
-        <label>强调色<input value={draft.accent} onChange={(e) => update('accent', e.target.value)} /></label>
-        <label>排序<input type="number" value={draft.sortOrder} onChange={(e) => update('sortOrder', e.target.value)} /></label>
-        <label>场景路径<input value={draft.path} onChange={(e) => update('path', e.target.value)} /></label>
-        <label><input type="checkbox" checked={draft.enabled} onChange={(e) => update('enabled', e.target.checked)} />启用</label>
-        {Object.entries(errors).filter(([key]) => !['slug', 'name'].includes(key)).flatMap(([, values]) => values).map((value) => <p role="alert" key={value}>{value}</p>)}
+        {!editingBuiltIn ? <>
+          <label htmlFor="scene-slug">场景标识符<input {...fieldAttributes('slug')} value={draft.slug} readOnly={editingSlug !== null} onChange={(e) => update('slug', e.target.value)} /></label>{fieldError('slug')}
+          <label htmlFor="scene-space">所属空间<select {...fieldAttributes('space')} value={draft.space} onChange={(e) => update('space', e.target.value as Space)}><option value="work">工作</option><option value="life">生活</option></select></label>{fieldError('space')}
+          <label htmlFor="scene-name">场景名称<input {...fieldAttributes('name')} value={draft.name} onChange={(e) => update('name', e.target.value)} /></label>{fieldError('name')}
+          <label htmlFor="scene-subtitle">英文副标题<input {...fieldAttributes('subtitle')} value={draft.subtitle} onChange={(e) => update('subtitle', e.target.value)} /></label>{fieldError('subtitle')}
+        </> : null}
+        <label htmlFor="scene-description">场景说明<textarea {...fieldAttributes('description')} value={draft.description} onChange={(e) => update('description', e.target.value)} /></label>{fieldError('description')}
+        {!editingBuiltIn ? <>
+          <label htmlFor="scene-icon">场景图标<input {...fieldAttributes('icon')} value={draft.icon} onChange={(e) => update('icon', e.target.value)} /></label>{fieldError('icon')}
+          <label htmlFor="scene-accent">强调色<input {...fieldAttributes('accent')} value={draft.accent} onChange={(e) => update('accent', e.target.value)} /></label>{fieldError('accent')}
+        </> : null}
+        <label htmlFor="scene-sortOrder">排序<input {...fieldAttributes('sortOrder')} type="number" value={draft.sortOrder} onChange={(e) => update('sortOrder', e.target.value)} /></label>{fieldError('sortOrder')}
+        {!editingBuiltIn ? <><label htmlFor="scene-path">场景路径<input {...fieldAttributes('path')} value={draft.path} onChange={(e) => update('path', e.target.value)} /></label>{fieldError('path')}</> : null}
+        <label htmlFor="scene-enabled"><input {...fieldAttributes('enabled')} type="checkbox" checked={draft.enabled} onChange={(e) => update('enabled', e.target.checked)} />启用</label>{fieldError('enabled')}
+        {errors._root?.length ? <div role="alert" aria-live="polite">{errors._root.join(' ')}</div> : null}
         <button type="submit">保存场景</button>
       </form>
       {renderList('work', '工作空间')}

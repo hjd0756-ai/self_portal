@@ -128,7 +128,10 @@ export async function startServer(databasePath: string, spawnProcess: SpawnProce
 export async function stopServer(explicitStateFile?: string) {
   const state = JSON.parse(await readFile(explicitStateFile ?? statePath(), 'utf8')) as ServerState
   const info = await processInfo(state.pid)
-  if (!info) return state
+  if (!info) {
+    await waitReady(false)
+    return state
+  }
   if (info.CreationDate !== state.creationDate || !info.CommandLine.includes('next') || !info.CommandLine.includes(`--port ${port}`)) {
     throw new Error(`Refusing to stop unverified PID ${state.pid}`)
   }

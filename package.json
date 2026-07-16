@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:production": "node tests/production-dynamic-routes.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

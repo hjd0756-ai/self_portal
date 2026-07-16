@@ -1,6 +1,8 @@
 import { PortalHome } from '@/components/portal-home'
 import { portalService } from '@/lib/portal'
 
+export const dynamic = 'force-dynamic'
+
 export default function Home() {
   let data
   try {

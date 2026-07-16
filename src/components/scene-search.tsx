@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Scene } from '@/lib/contracts'
 import { readClientResponse } from '@/lib/client-response'
+import { isSafeInternalPath } from '@/lib/safe-internal-path'
 
 export function SceneSearch() {
   const router = useRouter()
@@ -88,7 +89,7 @@ export function SceneSearch() {
   }
 
   const navigate = (scene: Scene) => {
-    if (!scene.path.startsWith('/') || scene.path.startsWith('//')) return
+    if (!isSafeInternalPath(scene.path)) return
     closeDialog()
     router.push(scene.path)
   }

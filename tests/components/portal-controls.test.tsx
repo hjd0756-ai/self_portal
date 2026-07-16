@@ -85,6 +85,17 @@ describe('scene search', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('does not navigate to a search result whose backslash path resolves outside the origin', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: [scene({ path: '/\\evil.example/path' })] })))
+    render(<PortalHeader />)
+    fireEvent.click(screen.getByRole('link', { name: '搜索场景' }))
+    const input = screen.getByRole('combobox', { name: '搜索场景' })
+    fireEvent.change(input, { target: { value: '读书' } })
+    await waitFor(() => expect(screen.getByRole('option', { name: '读书' })).toBeInTheDocument())
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it('links to settings when a completed search has no results', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: [] })))
     render(<PortalHeader />)
@@ -157,6 +168,25 @@ describe('scene search', () => {
 })
 
 describe('scene manager', () => {
+  it('offers only server-approved fields when editing a built-in scene', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: scene() })))
+    render(<SceneManager scenes={[scene()]} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '编辑 读书' }))
+    for (const label of ['场景标识符', '所属空间', '场景名称', '英文副标题', '场景图标', '强调色', '场景路径']) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument()
+    }
+    expect(screen.getByLabelText('场景说明')).toBeEnabled()
+    expect(screen.getByLabelText('排序')).toBeEnabled()
+    expect(screen.getByLabelText('启用')).toBeEnabled()
+    await user.clear(screen.getByLabelText('场景说明'))
+    await user.type(screen.getByLabelText('场景说明'), '允许修改')
+    await user.click(screen.getByRole('button', { name: '保存场景' }))
+    expect(fetch).toHaveBeenCalledWith('/api/scenes/reading', expect.objectContaining({
+      method: 'PUT', body: JSON.stringify({ description: '允许修改', sortOrder: 10, enabled: true }),
+    }))
+  })
+
   it('retains submitted values and displays field errors after a 400 response', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({
       error: { code: 'VALIDATION_ERROR', message: '场景数据无效', fields: { slug: ['场景标识符格式无效'], name: ['场景名称不能为空'] } },
@@ -171,7 +201,15 @@ describe('scene manager', () => {
     await user.click(screen.getByRole('button', { name: '保存场景' }))
     expect(await screen.findByText('场景标识符格式无效')).toBeInTheDocument()
     expect(screen.getByText('场景名称不能为空')).toBeInTheDocument()
-    expect(screen.getByLabelText('场景标识符')).toHaveValue('Bad Slug')
+    const slug = screen.getByLabelText('场景标识符')
+    const name = screen.getByLabelText('场景名称')
+    expect(slug).toHaveValue('Bad Slug')
+    expect(slug).toHaveAttribute('aria-invalid', 'true')
+    expect(slug).toHaveAttribute('aria-describedby', 'scene-slug-error')
+    expect(screen.getByText('场景标识符格式无效')).toHaveAttribute('id', 'scene-slug-error')
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    expect(name).toHaveAttribute('aria-describedby', 'scene-name-error')
+    expect(screen.getByText('场景名称不能为空')).toHaveAttribute('id', 'scene-name-error')
     expect(screen.getByLabelText('场景说明')).toHaveValue('我的说明')
     expect(refresh).not.toHaveBeenCalled()
   })

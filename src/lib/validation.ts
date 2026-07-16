@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isSafeInternalPath } from '@/lib/safe-internal-path'
 
 const trimmedText = (field: string, maximum: number) => z.string().trim().min(1, `${field}不能为空`).max(maximum, `${field}不能超过${maximum}个字符`)
 
@@ -14,9 +15,13 @@ export const sceneSchema = z.object({
   accent: z.string().regex(/^#[0-9a-fA-F]{6}$/, '场景强调色必须是六位十六进制颜色'),
   sortOrder: z.number().int('场景排序必须是整数'),
   enabled: z.boolean(),
-  path: z.string().regex(/^\/(?!\/)/, '场景路径必须是站内路径'),
+  path: z.string().refine(isSafeInternalPath, '场景路径必须是站内路径'),
   builtIn: z.boolean(),
 })
+
+export const sceneCreateSchema = sceneSchema.omit({ builtIn: true }).extend({
+  builtIn: z.unknown().optional(),
+}).transform((scene) => ({ ...scene, builtIn: false as const }))
 
 export const focusSchema = z.object({
   sceneSlug: slugSchema,
@@ -31,6 +36,10 @@ export const sceneUpdateSchema = sceneSchema.omit({ slug: true, builtIn: true })
     context.addIssue({ code: 'custom', path: ['builtIn'], message: '内置场景标志不可修改' })
   }
 })
+
+export const builtInSceneUpdateSchema = sceneSchema.pick({
+  description: true, sortOrder: true, enabled: true,
+}).partial().strict()
 
 export const searchQuerySchema = z.string().trim().max(200, '搜索内容不能超过200个字符')
 export const sceneOrderSchema = z.array(slugSchema).min(1, '场景顺序不能为空').refine((slugs) => new Set(slugs).size === slugs.length, '场景顺序不能包含重复项')

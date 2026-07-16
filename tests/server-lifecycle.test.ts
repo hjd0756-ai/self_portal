@@ -1,4 +1,8 @@
-import { cleanupFailedStart, completeServerStart, startServer, type CleanupOperations, type StartOperations } from '../e2e/server-lifecycle'
+import { createServer } from 'node:http'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { cleanupFailedStart, completeServerStart, startServer, stopServer, type CleanupOperations, type StartOperations } from '../e2e/server-lifecycle'
 
 it('removes partial state and awaits process and port shutdown when readiness fails', async () => {
   let processRunning = true
@@ -62,3 +66,19 @@ it('attaches cleanup failure to the original startup error', async () => {
   await expect(completeServerStart(4242, 'portal.db', 'state.json', operations)).rejects.toBe(startupError)
   expect((startupError as Error & { cleanupError?: unknown }).cleanupError).toBe(cleanupError)
 })
+
+it('fails teardown when the tracked PID is absent but port 3200 still has an orphan listener', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'portal-stop-'))
+  const stateFile = join(directory, 'server-state.json')
+  const listener = createServer((_request, response) => response.end('orphan'))
+  try {
+    await new Promise<void>((resolve, reject) => listener.listen(3200, '127.0.0.1', resolve).once('error', reject))
+    await writeFile(stateFile, JSON.stringify({
+      pid: 2147483647, creationDate: 'absent', commandLine: 'node next --port 3200', databasePath: 'portal.db', stateFile,
+    }), 'utf8')
+    await expect(stopServer(stateFile)).rejects.toThrow('Server did not become stopped')
+  } finally {
+    await new Promise<void>((resolve) => listener.close(() => resolve()))
+    await rm(directory, { recursive: true, force: true })
+  }
+}, 15_000)

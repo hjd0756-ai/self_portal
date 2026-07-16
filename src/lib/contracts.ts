@@ -15,6 +15,7 @@ export interface Scene {
 }
 
 export type SceneUpdate = Partial<Omit<Scene, 'slug'>>
+export type SceneCreate = Omit<Scene, 'builtIn'> & { builtIn?: unknown }
 
 export interface FocusState {
   sceneSlug: string

@@ -39,6 +39,12 @@ describe('portal service', () => {
     expect(() => service.createScene(validScene({ path: 'https://example.com' }))).toThrow('场景路径必须是站内路径')
   })
 
+  it('rejects paths with backslashes or control characters while preserving internal absolute paths', () => {
+    expect(() => service.createScene(validScene({ path: '/\\evil.example/path' }))).toThrow('场景路径必须是站内路径')
+    expect(() => service.createScene(validScene({ path: '/scenes/reading\nredirect' }))).toThrow('场景路径必须是站内路径')
+    expect(service.createScene(validScene({ path: '/scenes/reading' })).path).toBe('/scenes/reading')
+  })
+
   it('reports validation errors with a stable code', () => {
     expect(() => service.createScene(validScene({ name: ' ' }))).toThrow(ValidationError)
     try { service.createScene(validScene({ name: ' ' })) } catch (error) {
@@ -53,6 +59,10 @@ describe('portal service', () => {
   it('creates and retrieves a valid scene', () => {
     expect(service.createScene(validScene())).toEqual(validScene())
     expect(service.getScene('custom')).toEqual(validScene())
+  })
+
+  it('always creates custom scenes regardless of a client-supplied built-in flag', () => {
+    expect(service.createScene(validScene({ builtIn: true })).builtIn).toBe(false)
   })
 
   it('rejects duplicate slugs with a conflict error', () => {
@@ -87,6 +97,20 @@ describe('portal service', () => {
     expect(() => service.updateScene('reading', { builtIn: false })).toThrow(ValidationError)
     expect(() => service.deleteScene('reading')).toThrow('内置场景不能删除')
     expect(service.getScene('reading').builtIn).toBe(true)
+  })
+
+  it.each([
+    ['name', { name: '新名称' }],
+    ['space', { space: 'work' }],
+    ['subtitle', { subtitle: 'NEW' }],
+    ['icon', { icon: 'spark' }],
+    ['accent', { accent: '#ffffff' }],
+    ['path', { path: '/scenes/other' }],
+  ])('rejects built-in %s updates while allowing server-owned editable fields', (_field, patch) => {
+    expect(() => service.updateScene('reading', patch as never)).toThrow(ValidationError)
+    expect(service.updateScene('reading', { description: '更新说明', sortOrder: 25, enabled: false })).toMatchObject({
+      name: '读书', description: '更新说明', sortOrder: 25, enabled: false,
+    })
   })
 
   it.each([

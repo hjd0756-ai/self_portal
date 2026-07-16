@@ -62,6 +62,15 @@ describe('portal route handlers', () => {
     })
   })
 
+  it('rejects a backslash path that browsers can resolve as external navigation', async () => {
+    const { POST } = await import('@/app/api/scenes/route')
+    const response = await POST(new Request('http://localhost/api/scenes', {
+      method: 'POST', body: JSON.stringify({ ...customScene, slug: 'path-bypass', path: '/\\evil.example/path' }),
+    }))
+    expect(response.status).toBe(400)
+    expect(await json(response)).toMatchObject({ error: { code: 'VALIDATION_ERROR', fields: { path: expect.any(Array) } } })
+  })
+
   it('maps malformed JSON to a stable validation error without parser details', async () => {
     const { POST } = await import('@/app/api/scenes/route')
     const response = await POST(new Request('http://localhost/api/scenes', {
@@ -78,6 +87,27 @@ describe('portal route handlers', () => {
     const request = () => new Request('http://localhost/api/scenes', { method: 'POST', body: JSON.stringify(customScene) })
     expect((await POST(request())).status).toBe(200)
     expect((await POST(request())).status).toBe(409)
+  })
+
+  it('forces created scenes to custom and enforces built-in update fields at the API boundary', async () => {
+    const collection = await import('@/app/api/scenes/route')
+    const item = await import('@/app/api/scenes/[slug]/route')
+    const created = await collection.POST(new Request('http://localhost/api/scenes', {
+      method: 'POST', body: JSON.stringify({ ...customScene, slug: 'client-built-in', builtIn: true }),
+    }))
+    expect(created.status).toBe(200)
+    expect(await json(created)).toMatchObject({ data: { slug: 'client-built-in', builtIn: false } })
+
+    const rejected = await item.PUT(new Request('http://localhost/api/scenes/reading', {
+      method: 'PUT', body: JSON.stringify({ name: '伪造名称' }),
+    }), { params: Promise.resolve({ slug: 'reading' }) })
+    expect(rejected.status).toBe(400)
+
+    const allowed = await item.PUT(new Request('http://localhost/api/scenes/reading', {
+      method: 'PUT', body: JSON.stringify({ description: '允许修改的说明', enabled: true }),
+    }), { params: Promise.resolve({ slug: 'reading' }) })
+    expect(allowed.status).toBe(200)
+    expect(await json(allowed)).toMatchObject({ data: { name: '读书', description: '允许修改的说明' } })
   })
 
   it('maps a missing scene to 404', async () => {

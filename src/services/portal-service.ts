@@ -1,6 +1,6 @@
-import type { FocusState, PortalRepository, RecentVisit, Scene, SceneUpdate } from '@/lib/contracts'
+import type { FocusState, PortalRepository, RecentVisit, Scene, SceneCreate, SceneUpdate } from '@/lib/contracts'
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors'
-import { focusSchema, sceneOrderSchema, sceneSchema, sceneUpdateSchema, searchQuerySchema, slugSchema, visitedAtSchema } from '@/lib/validation'
+import { builtInSceneUpdateSchema, focusSchema, sceneCreateSchema, sceneOrderSchema, sceneSchema, sceneUpdateSchema, searchQuerySchema, slugSchema, visitedAtSchema } from '@/lib/validation'
 import type { ZodType } from 'zod'
 
 export interface HomeData {
@@ -14,7 +14,7 @@ export interface PortalService {
   getHomeData(): HomeData
   listScenesForManagement(): Scene[]
   getScene(slug: string): Scene
-  createScene(scene: Scene): Scene
+  createScene(scene: SceneCreate): Scene
   updateScene(slug: string, patch: SceneUpdate): Scene
   reorderScenes(orderedSlugs: string[]): Scene[]
   deleteScene(slug: string): void
@@ -61,7 +61,7 @@ export function createPortalService(repository: PortalRepository): PortalService
     getScene: requireScene,
 
     createScene(candidate) {
-      const scene = parse(sceneSchema, candidate)
+      const scene = parse(sceneCreateSchema, candidate)
       if (repository.getScene(scene.slug)) throw new ConflictError(`场景标识符已存在：${scene.slug}`)
       return repository.insertScene(scene)
     },
@@ -69,7 +69,7 @@ export function createPortalService(repository: PortalRepository): PortalService
     updateScene(slug, patch) {
       const validatedSlug = parse(slugSchema, slug)
       const current = requireScene(validatedSlug)
-      const allowedPatch = parse(sceneUpdateSchema, patch) as SceneUpdate & { slug?: unknown; builtIn?: unknown }
+      const allowedPatch = parse(current.builtIn ? builtInSceneUpdateSchema : sceneUpdateSchema, patch) as SceneUpdate & { slug?: unknown; builtIn?: unknown }
       delete allowedPatch.slug
       delete allowedPatch.builtIn
       const merged = parse(sceneSchema, { ...current, ...allowedPatch, slug: current.slug })
